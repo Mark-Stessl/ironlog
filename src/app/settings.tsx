@@ -7,7 +7,18 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from '
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { SoundToggle } from '@/components/sound-toggle';
-import { Card, ListCard, ListRow, Page, PageHeader, SectionTitle, text, type IconName } from '@/components/ui';
+import {
+  Card,
+  down,
+  ListCard,
+  ListRow,
+  Page,
+  PageHeader,
+  pressable,
+  SectionTitle,
+  text,
+  type IconName,
+} from '@/components/ui';
 import {
   backupAge,
   backupDue,
@@ -152,21 +163,22 @@ export default function SettingsScreen() {
         <SectionTitle title="App" />
         <ListCard>
           <ListRow>
-            <RowIcon icon="volume-medium-outline" />
+            <RowIcon icon="volume-medium" tint="#FF375F" />
             <View style={{ flex: 1 }}>
-              <Text style={text.strong}>Sounds</Text>
+              <Text style={styles.rowLabel}>Sounds</Text>
               <Text style={text.faint}>On or off, volume, and a preview of each sound</Text>
             </View>
             <SoundToggle framed size={20} />
           </ListRow>
           <LinkRow
-            icon="flame-outline"
+            icon="flame"
+            tint="#FF9F0A"
             label="Nutrition goals"
             sub="Calories, protein, water, body profile"
             href="/nutrition-goals"
           />
-          <LinkRow icon="body-outline" label="Measures" sub="Weight, trend and calorie check" href="/measures" />
-          <LinkRow icon="calendar-outline" label="Calendar" sub="Workouts, rest days and food" href="/calendar" last />
+          <LinkRow icon="body" tint="#30B158" label="Measures" sub="Weight, trend and calorie check" href="/measures" />
+          <LinkRow icon="calendar" tint="#FF453A" label="Calendar" sub="Workouts, rest days and food" href="/calendar" last />
         </ListCard>
       </View>
 
@@ -188,22 +200,24 @@ export default function SettingsScreen() {
   );
 }
 
-function RowIcon({ icon }: { icon: IconName }) {
+function RowIcon({ icon, tint }: { icon: IconName; tint: string }) {
   return (
-    <View style={styles.rowIcon}>
-      <Ionicons name={icon} size={17} color={C.textDim} />
+    <View style={[styles.rowIcon, { backgroundColor: tint }]}>
+      <Ionicons name={icon} size={17} color="#fff" />
     </View>
   );
 }
 
 function LinkRow({
   icon,
+  tint,
   label,
   sub,
   href,
   last,
 }: {
   icon: IconName;
+  tint: string;
   label: string;
   sub: string;
   href: Href;
@@ -211,9 +225,9 @@ function LinkRow({
 }) {
   return (
     <ListRow onPress={() => router.push(href)} last={last}>
-      <RowIcon icon={icon} />
+      <RowIcon icon={icon} tint={tint} />
       <View style={{ flex: 1 }}>
-        <Text style={text.strong}>{label}</Text>
+        <Text style={styles.rowLabel}>{label}</Text>
         <Text style={text.faint}>{sub}</Text>
       </View>
       <Ionicons name="chevron-forward" size={16} color={C.textFaint} />
@@ -245,7 +259,8 @@ function Action({
       style={({ pressed }) => [
         styles.action,
         primary ? styles.actionPrimary : styles.actionSecondary,
-        pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] },
+        pressable,
+        pressed && down,
       ]}>
       {busy ? (
         <ActivityIndicator color={primary ? C.onAccent : C.accent} />
@@ -269,19 +284,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: C.accentDim,
-    borderWidth: 1,
-    borderColor: C.accentLine,
   },
-  backupIconDue: { backgroundColor: 'rgba(233, 190, 88, 0.12)', borderColor: 'rgba(233, 190, 88, 0.45)' },
+  backupIconDue: { backgroundColor: 'rgba(233, 190, 88, 0.14)' },
   due: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: S.sm,
     padding: S.md,
     borderRadius: R.md,
-    borderWidth: 1,
-    borderColor: 'rgba(233, 190, 88, 0.45)',
-    backgroundColor: 'rgba(233, 190, 88, 0.08)',
+    backgroundColor: 'rgba(233, 190, 88, 0.1)',
   },
   action: {
     flexDirection: 'row',
@@ -289,18 +300,12 @@ const styles = StyleSheet.create({
     gap: S.md,
     minHeight: 58,
     paddingHorizontal: S.lg,
-    borderRadius: R.lg,
+    borderRadius: 14,
   },
   actionPrimary: { backgroundColor: C.accent },
-  actionSecondary: { borderWidth: 1, borderColor: C.accentLine, backgroundColor: C.accentDim },
+  actionSecondary: { backgroundColor: C.cardHi },
   actionLabel: { color: C.text, fontFamily: F.semi, fontSize: 15 },
   actionSub: { color: C.textFaint, fontFamily: F.regular, fontSize: 12, marginTop: 1 },
-  rowIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: C.cardHi,
-  },
+  rowLabel: { color: C.text, fontFamily: F.medium, fontSize: 15 },
+  rowIcon: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
 });

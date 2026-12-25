@@ -5,9 +5,27 @@ textarea:focus {
 }
 html,
 body {
-  background: #06090b;
+  background: #000;
+  /* No rubber-banding of the whole page: only the lists scroll, like in an app. */
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
 }
 * {
   scrollbar-width: thin;
-  scrollbar-color: #2a3943 transparent;
+  scrollbar-color: #3a3a3c transparent;
+  /* No grey flash on tap. */
+  -webkit-tap-highlight-color: transparent;
+}
+/* Phones: holding a button or a row must not select text or open the link menu. */
+@media (pointer: coarse) {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input,
+  textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
 }

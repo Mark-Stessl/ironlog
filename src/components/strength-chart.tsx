@@ -105,17 +105,9 @@ export function StrengthChart({
 }
 
 const styles = StyleSheet.create({
-  tabs: {
-    flexDirection: 'row',
-    padding: 3,
-    gap: 3,
-    borderRadius: R.md,
-    backgroundColor: C.bg,
-    borderWidth: 1,
-    borderColor: C.border,
-  },
+  tabs: { flexDirection: 'row', padding: 2, gap: 2, borderRadius: 10, backgroundColor: 'rgba(118,118,128,0.24)' },
   tab: { flex: 1, height: 32, borderRadius: R.sm, alignItems: 'center', justifyContent: 'center' },
-  tabOn: { backgroundColor: C.accentDim, borderWidth: 1, borderColor: C.accentLine },
+  tabOn: { backgroundColor: '#636366' },
   tabText: { color: C.textDim, fontFamily: F.semi, fontSize: 13 },
   summary: { flexDirection: 'row', alignItems: 'flex-end' },
   change: { fontFamily: F.display, fontSize: 26, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },

@@ -3,9 +3,9 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { Card, Chip, IconButton, ListCard, ListRow, Page, PageHeader, text, type IconName } from '@/components/ui';
+import { Card, IconButton, ListCard, ListRow, Page, PageHeader, Segmented, text, type IconName } from '@/components/ui';
 import { bestStreak, dayKey, dayLabel, dayStreak, monthGrid, monthLabel, monthStart } from '@/lib/calendar';
 import { listMeasurements, listRestDays, setRestDay, workoutsBetween, type CalendarWorkout } from '@/lib/db';
 import { dailyTotals, getGoals, waterBetween } from '@/lib/food-db';
@@ -226,7 +226,7 @@ export default function CalendarScreen() {
                       future && { opacity: 0.35 },
                     ]}>
                     {trained ? (
-                      <Animated.View entering={ZoomIn.springify().damping(12)} style={styles.trained} />
+                      <View style={styles.trained} />
                     ) : null}
                     {isRest ? <View style={styles.rest} /> : null}
                     <Text
@@ -310,7 +310,7 @@ export default function CalendarScreen() {
               accessibilityRole="switch"
               accessibilityState={{ checked: selRest }}
               style={({ pressed }) => [styles.restCard, selRest && styles.restCardOn, pressed && { opacity: 0.8 }]}>
-              <View style={[styles.restIcon, selRest && { backgroundColor: C.accentDim, borderColor: C.accentLine }]}>
+              <View style={[styles.restIcon, selRest && { backgroundColor: C.accentDim }]}>
                 <Ionicons name={selRest ? 'moon' : 'moon-outline'} size={16} color={selRest ? C.accent : C.textDim} />
               </View>
               <View style={{ flex: 1 }}>
@@ -330,7 +330,7 @@ export default function CalendarScreen() {
             accessibilityRole="link"
             accessibilityLabel={`Open food for ${dayLabel(selected)}`}
             style={({ pressed }) => [styles.foodCard, pressed && { opacity: 0.8 }]}>
-            <View style={[styles.foodIcon, selState && { borderColor: FOOD_COLOR[selState] }]}>
+            <View style={styles.foodIcon}>
               <Ionicons name="nutrition-outline" size={16} color={selState ? FOOD_COLOR[selState] : C.textDim} />
             </View>
             <View style={{ flex: 1, gap: 6, minWidth: 0 }}>
@@ -431,10 +431,14 @@ export default function CalendarScreen() {
         />
       </View>
 
-      <View style={styles.views}>
-        <Chip label="Month" active={view === 'month'} onPress={() => setView('month')} />
-        <Chip label="Year" active={view === 'year'} onPress={() => setView('year')} />
-      </View>
+      <Segmented
+        options={[
+          { key: 'month', label: 'Month' },
+          { key: 'year', label: 'Year' },
+        ]}
+        value={view}
+        onChange={setView}
+      />
 
       {view === 'year' ? (
         year
@@ -504,20 +508,15 @@ const styles = StyleSheet.create({
     gap: 1,
     padding: S.md,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: C.border,
     backgroundColor: C.card,
   },
   summaryValue: { color: C.text, fontFamily: F.display, fontSize: 22, letterSpacing: -0.4, marginTop: 2 },
   summarySub: { color: C.textDim, fontFamily: F.medium, fontSize: 11 },
-  views: { flexDirection: 'row', gap: 6 },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: S.lg },
   todayButton: {
-    height: 32,
+    height: 34,
     paddingHorizontal: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.accentLine,
+    borderRadius: 17,
     backgroundColor: C.accentDim,
     justifyContent: 'center',
   },
@@ -563,8 +562,6 @@ const styles = StyleSheet.create({
     bottom: 2,
     borderRadius: 16,
     backgroundColor: C.cardHi,
-    borderWidth: 1,
-    borderColor: C.borderHi,
   },
   moon: { position: 'absolute', top: 5, right: 6 },
   twice: {
@@ -575,9 +572,7 @@ const styles = StyleSheet.create({
     height: 15,
     borderRadius: 8,
     paddingHorizontal: 3,
-    backgroundColor: C.bg,
-    borderWidth: 1,
-    borderColor: C.accent,
+    backgroundColor: C.cardHi,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -611,29 +606,25 @@ const styles = StyleSheet.create({
     gap: S.md,
     padding: 14,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: C.border,
     backgroundColor: C.card,
   },
-  restCardOn: { borderColor: C.accentLine },
+  restCardOn: {},
   restIcon: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    borderWidth: 1,
-    borderColor: C.borderHi,
+    backgroundColor: C.cardHi,
     alignItems: 'center',
     justifyContent: 'center',
   },
   toggle: {
     paddingHorizontal: 12,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 1,
-    borderColor: C.borderHi,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: C.cardHi,
     justifyContent: 'center',
   },
-  toggleOn: { borderColor: C.accentLine },
+  toggleOn: {},
   toggleLabel: { color: C.text, fontFamily: F.semi, fontSize: 12 },
   foodCard: {
     flexDirection: 'row',
@@ -641,16 +632,13 @@ const styles = StyleSheet.create({
     gap: S.md,
     padding: 14,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: C.border,
     backgroundColor: C.card,
   },
   foodIcon: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    borderWidth: 1,
-    borderColor: C.borderHi,
+    backgroundColor: C.cardHi,
     alignItems: 'center',
     justifyContent: 'center',
   },

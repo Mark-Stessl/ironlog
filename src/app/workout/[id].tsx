@@ -6,9 +6,8 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import { Modal, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, {
-  FadeIn,
   FadeInDown,
   FadeOut,
   SlideInDown,
@@ -29,11 +28,11 @@ import { BodyMap } from '@/components/body-map';
 import { Bump } from '@/components/bump';
 import { MuscleBars } from '@/components/muscle-bars';
 import { Elapsed } from '@/components/elapsed';
-import { SoundToggle } from '@/components/sound-toggle';
 import { ExerciseImage } from '@/components/exercise-image';
 import { RestBar } from '@/components/rest-bar';
 import { NumberPadProvider, PAD_HEIGHT, cleanNumber, useNumberPad } from '@/components/number-pad';
-import { PlateButton, usesBarbell } from '@/components/plate-calculator';
+import { PlateCalculator, usesBarbell } from '@/components/plate-calculator';
+import { Sheet } from '@/components/sheet';
 import { DragSortProvider, useDragItem } from '@/components/drag-sort';
 import { RaceBar } from '@/components/race-bar';
 import { SigilCard } from '@/components/sigil';
@@ -41,6 +40,7 @@ import { ExerciseSearch } from '@/components/exercise-search';
 import {
   Button,
   Card,
+  down,
   Empty,
   HeaderButton,
   IconButton,
@@ -48,6 +48,7 @@ import {
   ListRow,
   Page,
   PageHeader,
+  pressable,
   SectionTitle,
   Stat,
   text,
@@ -383,8 +384,8 @@ function ActiveWorkout({
             ) : null}
           </View>
           <View style={styles.stats}>
-            <Stat label="Duration">
-              <Elapsed since={workout.started_at} style={text.num} />
+            <Stat label="Time">
+              <Elapsed since={workout.started_at} style={[text.num, { color: C.accent }]} />
             </Stat>
             <Stat label="Volume">
               <Bump value={volume}>
@@ -399,11 +400,10 @@ function ActiveWorkout({
             <Pressable
               onPress={cycleRest}
               accessibilityRole="button"
-              accessibilityLabel="Change rest timer"
-              style={{ marginLeft: 'auto' }}>
-              <Stat label="Rest timer">
-                <Text style={[text.num, { color: C.accent }]}>{restSeconds ? `${restSeconds}s` : 'Off'}</Text>
-              </Stat>
+              accessibilityLabel={`Rest timer ${restSeconds ? `${restSeconds} seconds` : 'off'}. Tap to change`}
+              style={({ pressed }) => [styles.restPill, pressable, pressed && down]}>
+              <Ionicons name="timer-outline" size={16} color={C.text} />
+              <Text style={styles.restText}>{restSeconds ? `${restSeconds}s` : 'Off'}</Text>
             </Pressable>
           </View>
 
@@ -413,20 +413,7 @@ function ActiveWorkout({
             </View>
           ) : null}
           {exercises.length > 0 && !desktop ? (
-            <Pressable
-              onPress={openFocus}
-              accessibilityRole="button"
-              accessibilityLabel="Start focus mode"
-              style={({ pressed }) => [styles.focusButton, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
-              <View style={styles.focusIcon}>
-                <Ionicons name="scan-outline" size={18} color={C.onAccent} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[text.strong, { color: C.accent }]}>Focus mode</Text>
-                <Text style={text.faint}>One set at a time, big numbers, swipe to tick</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={C.accent} />
-            </Pressable>
+            <Button label="Focus mode" icon="scan-outline" kind="tinted" onPress={openFocus} />
           ) : null}
 
           {exercises.length === 0 ? (
@@ -490,7 +477,7 @@ function ActiveWorkout({
             <Button
               label="Add exercise"
               icon="add"
-              kind="primary"
+              kind="tinted"
               onPress={() => {
                 primeKeyboard();
                 router.push({ pathname: '/exercise-picker', params: { workoutId: String(workout.id) } });
@@ -498,33 +485,9 @@ function ActiveWorkout({
             />
           ) : null}
 
-          <View style={[styles.endCard, !desktop && { flexDirection: 'column', alignItems: 'stretch' }]}>
-            <View style={{ flex: desktop ? 1 : undefined, minWidth: 0 }}>
-              <Text style={text.strong}>Done for today?</Text>
-              <Text style={text.faint}>
-                {doneSets.length
-                  ? `${plural(doneSets.length, 'set')} · ${fmtVolume(volume)}`
-                  : 'Tick off a set to finish.'}
-              </Text>
-            </View>
-            <View style={{ flexDirection: 'row', gap: S.sm }}>
-              <Button
-                label="Discard"
-                icon="trash-outline"
-                kind="danger"
-                small
-                onPress={discard}
-                style={!desktop && { flex: 1 }}
-              />
-              <Button
-                label="Finish workout"
-                icon="flag-outline"
-                kind="primary"
-                small
-                onPress={finish}
-                style={!desktop && { flex: 2 }}
-              />
-            </View>
+          <View style={{ gap: S.xs, marginTop: S.lg }}>
+            <Button label="Finish workout" icon="flag" kind="primary" onPress={finish} style={{ height: 54 }} />
+            <Button label="Discard workout" kind="danger" onPress={discard} />
           </View>
           <PadSpacer />
         </ScrollView>
@@ -573,7 +536,18 @@ function ActiveWorkout({
       <Stack.Screen
         options={{
           title: 'Workout',
-          headerRight: desktop ? undefined : () => <HeaderButton label="Finish" onPress={finish} color={C.accent} />,
+          headerRight: desktop
+            ? undefined
+            : () => (
+                <Pressable
+                  onPress={finish}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Finish workout"
+                  style={({ pressed }) => [styles.finishPill, pressable, pressed && down]}>
+                  <Text style={styles.finishText}>Finish</Text>
+                </Pressable>
+              ),
         }}
       />
       {log}
@@ -596,11 +570,33 @@ function ActiveWorkout({
   );
 }
 
+/** One action in an exercise's menu. */
+function MenuRow({
+  icon,
+  label,
+  onPress,
+  danger,
+  last,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  danger?: boolean;
+  last?: boolean;
+}) {
+  return (
+    <ListRow last={last} onPress={onPress}>
+      <Ionicons name={icon} size={22} color={danger ? C.danger : C.accent} />
+      <Text style={[text.h2, { flex: 1 }, danger && { color: C.danger }]}>{label}</Text>
+    </ListRow>
+  );
+}
+
 /** Letter and colour for the set types; normal sets show their number instead. */
 const SET_KIND: Record<Exclude<SetKind, 'normal'>, { letter: string; color: string; name: string }> = {
   warmup: { letter: 'W', color: '#F59E0B', name: 'Warm-up' },
   drop: { letter: 'D', color: '#A78BFA', name: 'Drop set' },
-  failure: { letter: 'F', color: '#F87171', name: 'Failure' },
+  failure: { letter: 'F', color: C.danger, name: 'Failure' },
 };
 
 function ExerciseCard({
@@ -627,24 +623,25 @@ function ExerciseCard({
   // Normal sets are numbered 1, 2, 3...; warm-ups, drop sets and failure sets show a letter.
   let n = 0;
   const numbers = ex.sets.map((s) => (s.kind === 'normal' || !s.kind ? ++n : 0));
+  const barbell = usesBarbell(ex.equipment, ex.name);
+  const [menu, setMenu] = useState(false);
+  const [plates, setPlates] = useState(false);
+  const details = () => router.push({ pathname: '/exercise/[id]', params: { id: String(ex.exercise_id) } });
   const box = useRef<React.ComponentRef<typeof Animated.View>>(null);
   const drag = useDragItem(ex.id, box as unknown as React.RefObject<View | null>);
   return (
     <Animated.View ref={box} style={[styles.dragBox, drag.style]}>
-      <Card style={[{ padding: S.md, gap: 2 }, drag.folded && styles.folded, drag.held && styles.held]}>
+      <Card style={[styles.exCard, drag.folded && styles.folded, drag.held && styles.held]}>
         <View style={[styles.exHead, drag.folded && { marginBottom: 0 }]}>
           <GestureDetector gesture={drag.gesture} touchAction="pan-y">
             <View style={{ flex: 1, minWidth: 0 }}>
               <Pressable
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 }}
-                onPress={() =>
-                  !drag.justDragged() &&
-                  router.push({ pathname: '/exercise/[id]', params: { id: String(ex.exercise_id) } })
-                }
+                onPress={() => !drag.justDragged() && details()}
                 accessibilityHint="Hold and drag to move the exercise">
-                <ExerciseImage name={ex.name} equipment={ex.equipment} size={32} radius={7} />
+                <ExerciseImage name={ex.name} equipment={ex.equipment} size={40} radius={10} />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={styles.exName} numberOfLines={1}>
+                  <Text style={styles.exName} numberOfLines={drag.folded ? 1 : 2}>
                     {ex.name}
                   </Text>
                   <Text style={text.faint} numberOfLines={1}>
@@ -655,29 +652,52 @@ function ExerciseCard({
             </View>
           </GestureDetector>
           {drag.folded ? <Ionicons name="reorder-three" size={24} color={drag.held ? C.accent : C.textDim} /> : null}
-          {drag.folded ? null : usesBarbell(ex.equipment, ex.name) ? (
-            <PlateButton
-              weight={
-                ex.sets.find((x) => !x.done && x.weight)?.weight ??
-                ex.sets.find((x) => x.weight)?.weight ??
-                ex.previous.find((x) => x.weight)?.weight ??
-                null
-              }
-            />
-          ) : null}
-          {drag.folded ? null : (
-            <IconButton icon="swap-horizontal" label={`Swap ${ex.name}`} onPress={onSwap} color={C.accent} size={18} />
-          )}
           {drag.folded ? null : (
             <IconButton
-              icon="trash-outline"
-              label={`Remove ${ex.name}`}
-              onPress={onRemove}
-              color={C.textFaint}
-              size={16}
+              icon="ellipsis-horizontal"
+              label={`Options for ${ex.name}`}
+              onPress={() => {
+                haptic.tap();
+                setMenu(true);
+              }}
+              color={C.accent}
+              size={20}
             />
           )}
         </View>
+        {menu ? (
+          <Sheet onClose={() => setMenu(false)} header={<Text style={text.headline}>{ex.name}</Text>}>
+            {(close) => {
+              // Slide the menu away first, then do what was picked.
+              const run = (action: () => void) => () =>
+                close(() => {
+                  setMenu(false);
+                  action();
+                });
+              return (
+                <View style={styles.menu}>
+                  <MenuRow icon="information-circle-outline" label="How to and history" onPress={run(details)} />
+                  {barbell ? (
+                    <MenuRow icon="disc-outline" label="Plate calculator" onPress={run(() => setPlates(true))} />
+                  ) : null}
+                  <MenuRow icon="swap-horizontal" label="Swap exercise" onPress={run(onSwap)} />
+                  <MenuRow icon="trash-outline" label="Remove exercise" onPress={run(onRemove)} danger last />
+                </View>
+              );
+            }}
+          </Sheet>
+        ) : null}
+        {plates ? (
+          <PlateCalculator
+            initial={
+              ex.sets.find((x) => !x.done && x.weight)?.weight ??
+              ex.sets.find((x) => x.weight)?.weight ??
+              ex.previous.find((x) => x.weight)?.weight ??
+              null
+            }
+            onClose={() => setPlates(false)}
+          />
+        ) : null}
         {drag.folded ? null : (
           <>
             {/* A note for this exercise in this workout only. */}
@@ -690,21 +710,23 @@ function ExerciseCard({
                 placeholder="Add a note for today"
                 placeholderTextColor={C.textFaint}
                 multiline
+                // One line until the note needs more.
+                rows={notes.includes('\n') || notes.length > 36 ? 2 : 1}
                 accessibilityLabel={`Note for ${ex.name}`}
                 style={styles.noteInput}
               />
             </View>
 
             <View style={styles.setRow}>
-              <Text style={[styles.colHead, styles.colNum]}>Set</Text>
-              <Text style={[styles.colHead, { flex: 1 }]}>Previous</Text>
+              <Text style={[styles.colHead, styles.headNum]}>Set</Text>
+              <Text style={[styles.colHead, { flex: 1 }]}>Last</Text>
               <Text style={[styles.colHead, styles.colInput]}>
                 {ex.track && ex.track !== 'weight_reps' ? 'Min' : 'kg'}
               </Text>
               <Text style={[styles.colHead, styles.colInput]}>
                 {ex.track === 'time_floors' ? 'Floors' : ex.track === 'time_distance' ? 'km' : 'Reps'}
               </Text>
-              <View style={styles.colCheck} />
+              <View style={styles.headCheck} />
             </View>
 
             {ex.sets.map((set, i) => (
@@ -724,7 +746,7 @@ function ExerciseCard({
               />
             ))}
 
-            <Button label="Add set" icon="add" kind="ghost" small onPress={onAddSet} style={{ marginTop: 4 }} />
+            <Button label="Add set" icon="add" kind="secondary" onPress={onAddSet} style={styles.addSet} />
           </>
         )}
       </Card>
@@ -797,7 +819,7 @@ function SetLine({
     backgroundColor: interpolateColor(
       doneAnim.value * (1 - prAnim.value),
       [0, 1],
-      ['rgba(52,199,123,0)', 'rgba(52,199,123,0.10)'],
+      ['rgba(48,209,88,0)', 'rgba(48,209,88,0.14)'],
     ),
     borderColor: interpolateColor(prAnim.value, [0, 1], ['rgba(233,190,88,0)', 'rgba(233,190,88,0.45)']),
   }));
@@ -996,7 +1018,9 @@ function SetLine({
                   {prev
                     ? cardio
                       ? fmtCardio(prev.seconds, prev.distance, floors)
-                      : fmtSet(prev.weight, prev.reps)
+                      : prev.weight
+                        ? `${fmtWeight(prev.weight)} × ${prev.reps ?? 0}`
+                        : fmtSet(prev.weight, prev.reps)
                     : '—'}
                 </Text>
               )}
@@ -1051,7 +1075,7 @@ function SetLine({
               accessibilityLabel={`Set ${index + 1} done`}
               style={styles.colCheck}>
               <Animated.View style={[styles.check, checkStyle]}>
-                <Ionicons name="checkmark" size={18} color={done ? '#06210F' : C.textFaint} />
+                <Ionicons name="checkmark" size={22} color={done ? '#06210F' : C.textFaint} />
               </Animated.View>
             </Pressable>
           </Animated.View>
@@ -1112,7 +1136,7 @@ const KIND_OPTIONS: { kind: SetKind; name: string; hint: string; letter: string;
   { kind: 'normal', name: 'Normal set', hint: 'A regular working set', letter: '1', color: C.textDim },
   { kind: 'warmup', name: 'Warm-up', hint: "Doesn't count toward volume or records", letter: 'W', color: '#F59E0B' },
   { kind: 'drop', name: 'Drop set', hint: 'Lighter weight right after a set', letter: 'D', color: '#A78BFA' },
-  { kind: 'failure', name: 'Failure', hint: 'Taken until no more reps were possible', letter: 'F', color: '#F87171' },
+  { kind: 'failure', name: 'Failure', hint: 'Taken until no more reps were possible', letter: 'F', color: C.danger },
 ];
 
 /** Bottom sheet for a set (slides up like in Hevy): set type, records, delete. */
@@ -1127,52 +1151,42 @@ function SetTypeSheet({
   hasRecords: boolean;
   onPick: (pick: SetKind | 'records' | 'delete' | null) => void;
 }) {
-  const insets = useSafeAreaInsets();
   return (
-    <Modal visible transparent animationType="none" onRequestClose={() => onPick(null)}>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Animated.View entering={FadeIn.duration(160)} style={StyleSheet.absoluteFill}>
-          <Pressable style={styles.sheetBackdrop} onPress={() => onPick(null)} accessibilityLabel="Close" />
-        </Animated.View>
-        <Animated.View
-          entering={SlideInDown.springify().damping(20).stiffness(210)}
-          style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, S.lg) }]}>
-          <View style={styles.sheetGrip} />
-          <Text style={[text.title, { fontSize: 18, marginBottom: 4 }]}>{title}</Text>
-          {KIND_OPTIONS.map((o) => {
-            const on = o.kind === kind;
-            return (
-              <Pressable
-                key={o.kind}
-                onPress={() => onPick(o.kind)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
-                style={({ pressed }) => [styles.sheetRow, on && styles.sheetRowOn, pressed && { opacity: 0.75 }]}>
-                <View style={[styles.sheetBadge, { borderColor: o.color }]}>
-                  <Text style={[styles.kindText, { color: o.color }]}>{o.letter}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={text.strong}>{o.name}</Text>
-                  <Text style={text.faint}>{o.hint}</Text>
-                </View>
-                {on ? <Ionicons name="checkmark" size={18} color={C.accent} /> : null}
-              </Pressable>
-            );
-          })}
-          <View style={styles.sheetDivider} />
-          {hasRecords ? (
-            <Pressable onPress={() => onPick('records')} style={styles.sheetAction} accessibilityRole="button">
-              <Ionicons name="trophy-outline" size={18} color={C.gold} />
-              <Text style={text.strong}>Show records</Text>
-            </Pressable>
-          ) : null}
-          <Pressable onPress={() => onPick('delete')} style={styles.sheetAction} accessibilityRole="button">
-            <Ionicons name="trash-outline" size={18} color={C.danger} />
-            <Text style={[text.strong, { color: C.danger }]}>Delete set</Text>
-          </Pressable>
-        </Animated.View>
-      </View>
-    </Modal>
+    <Sheet onClose={() => onPick(null)} header={<Text style={text.headline}>{title}</Text>}>
+      {(close) => (
+        <View style={{ gap: S.sm }}>
+          <View style={styles.menu}>
+            {KIND_OPTIONS.map((o, i) => {
+              const on = o.kind === kind;
+              return (
+                <ListRow key={o.kind} last={i === KIND_OPTIONS.length - 1} onPress={() => close(() => onPick(o.kind))}>
+                  <View style={[styles.sheetBadge, { borderColor: o.color }]}>
+                    <Text style={[styles.kindText, { color: o.color }]}>{o.letter}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={text.strong}>{o.name}</Text>
+                    <Text style={text.faint}>{o.hint}</Text>
+                  </View>
+                  {on ? <Ionicons name="checkmark" size={20} color={C.accent} /> : null}
+                </ListRow>
+              );
+            })}
+          </View>
+          <View style={styles.menu}>
+            {hasRecords ? (
+              <ListRow onPress={() => close(() => onPick('records'))}>
+                <Ionicons name="trophy-outline" size={20} color={C.gold} />
+                <Text style={text.h2}>Show records</Text>
+              </ListRow>
+            ) : null}
+            <ListRow last onPress={() => close(() => onPick('delete'))}>
+              <Ionicons name="trash-outline" size={20} color={C.danger} />
+              <Text style={[text.h2, { color: C.danger }]}>Delete set</Text>
+            </ListRow>
+          </View>
+        </View>
+      )}
+    </Sheet>
   );
 }
 
@@ -1196,7 +1210,6 @@ function SwapSheet({
   onClose: () => void;
 }) {
   const db = useSQLiteContext();
-  const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [last, setLast] = useState<Map<number, PrevSet>>(new Map());
   const open = ex.sets.filter((x) => !x.done).length;
@@ -1239,19 +1252,16 @@ function SwapSheet({
   };
 
   return (
-    <Modal visible transparent animationType="none" onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Animated.View entering={FadeIn.duration(160)} style={StyleSheet.absoluteFill}>
-          <Pressable style={styles.sheetBackdrop} onPress={onClose} accessibilityLabel="Close" />
-        </Animated.View>
-        <Animated.View
-          entering={SlideInDown.springify().damping(20).stiffness(210)}
-          style={[styles.sheet, styles.swapSheet, { paddingBottom: Math.max(insets.bottom, S.lg) }]}>
-          <View style={styles.sheetGrip} />
-          <Text style={[text.title, { fontSize: 18 }]} numberOfLines={1}>
-            Swap {ex.name}
-          </Text>
-          <Text style={[text.faint, { marginBottom: 4 }]}>
+    <Sheet
+      onClose={onClose}
+      header={
+        <Text style={text.headline} numberOfLines={1}>
+          Swap {ex.name}
+        </Text>
+      }>
+      {(close) => (
+        <>
+          <Text style={text.faint}>
             {ticked
               ? `${plural(open, 'open set')} move${open === 1 ? 's' : ''} over. The ${plural(ticked, 'set')} you ticked stay${ticked === 1 ? 's' : ''} with ${ex.name}.`
               : `Your ${plural(open, 'set')} move${open === 1 ? 's' : ''} over, filled with your numbers from last time.`}
@@ -1280,7 +1290,7 @@ function SwapSheet({
               shown.map((e, i) => (
                 <Pressable
                   key={e.id}
-                  onPress={() => onPick(e)}
+                  onPress={() => close(() => onPick(e))}
                   accessibilityRole="button"
                   accessibilityLabel={`Swap to ${e.name}`}
                   style={({ pressed }) => [
@@ -1302,9 +1312,9 @@ function SwapSheet({
               ))
             )}
           </ScrollView>
-        </Animated.View>
-      </View>
-    </Modal>
+        </>
+      )}
+    </Sheet>
   );
 }
 
@@ -1385,13 +1395,12 @@ function FinishedWorkout({ detail }: { detail: WorkoutDetail }) {
 
         {justFinished ? (
           <View style={styles.hero}>
-            <Animated.View entering={ZoomIn.springify().damping(9)} style={styles.heroBadge}>
-              <LinearGradient colors={[C.accent, '#0E7490']} style={StyleSheet.absoluteFill} />
-              <Ionicons name={recordCount ? 'trophy' : 'checkmark'} size={30} color={C.onAccent} />
+            <Animated.View entering={ZoomIn.springify().damping(9)} style={[styles.heroBadge, recordCount > 0 && { backgroundColor: C.gold }]}>
+              <Ionicons name={recordCount ? 'trophy' : 'checkmark'} size={34} color={C.onAccent} />
             </Animated.View>
             <Animated.Text
               entering={FadeInDown.delay(150).duration(350)}
-              style={[text.title, { fontSize: 26, textAlign: 'center' }]}>
+              style={[text.title, { fontSize: 28, textAlign: 'center' }]}>
               Workout complete
             </Animated.Text>
             <Animated.Text entering={FadeInDown.delay(250).duration(350)} style={[text.dim, { textAlign: 'center' }]}>
@@ -1405,10 +1414,11 @@ function FinishedWorkout({ detail }: { detail: WorkoutDetail }) {
 
         <Animated.View
           entering={FadeInDown.delay(justFinished ? 350 : 0).duration(350)}
-          style={[styles.statCards, desktop && { gap: S.md }]}>
+          style={styles.statCards}>
           <StatCard icon="time-outline" label="Duration">
             <Text style={styles.statBig}>{fmtDurationShort(end - workout.started_at)}</Text>
           </StatCard>
+          <View style={styles.statDivider} />
           <StatCard icon="barbell-outline" label="Volume">
             <CountUp
               value={volume}
@@ -1417,6 +1427,7 @@ function FinishedWorkout({ detail }: { detail: WorkoutDetail }) {
               style={styles.statBig}
             />
           </StatCard>
+          <View style={styles.statDivider} />
           <StatCard icon="layers-outline" label="Sets">
             <CountUp value={sets.length} delay={justFinished ? 450 : 0} style={styles.statBig} />
           </StatCard>
@@ -1454,18 +1465,9 @@ function FinishedWorkout({ detail }: { detail: WorkoutDetail }) {
         {records.length ? (
           <>
             <SectionTitle title="New records" />
-            <View style={{ gap: S.sm }}>
+            <ListCard>
               {records.map((r, i) => (
-                <Animated.View
-                  key={r.set.id}
-                  entering={FadeInDown.delay((justFinished ? 550 : 0) + i * 90).duration(350)}
-                  style={styles.recordCard}>
-                  <LinearGradient
-                    colors={['rgba(233,190,88,0.16)', 'rgba(233,190,88,0.02)']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={StyleSheet.absoluteFill}
-                  />
+                <ListRow key={r.set.id} last={i === records.length - 1}>
                   <View style={styles.recordIcon}>
                     <Ionicons name="trophy" size={14} color="#2A1E05" />
                   </View>
@@ -1480,9 +1482,9 @@ function FinishedWorkout({ detail }: { detail: WorkoutDetail }) {
                       </Text>
                     ))}
                   </View>
-                </Animated.View>
+                </ListRow>
               ))}
-            </View>
+            </ListCard>
           </>
         ) : null}
 
@@ -1537,12 +1539,12 @@ function FinishedWorkout({ detail }: { detail: WorkoutDetail }) {
 
 function StatCard({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) {
   return (
-    <View style={styles.statCard}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+    <View style={[styles.statCard, label === 'Volume' && { flex: 1.5 }]}>
+      {children}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
         <Ionicons name={icon} size={12} color={C.textFaint} />
         <Text style={text.faint}>{label}</Text>
       </View>
-      {children}
     </View>
   );
 }
@@ -1568,36 +1570,26 @@ function ordinal(n: number): string {
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: 6, paddingTop: S.md, paddingBottom: S.lg },
   heroBadge: {
-    width: 64,
-    height: 64,
-    borderRadius: 22,
+    width: 76,
+    height: 76,
+    borderRadius: 38,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
+    backgroundColor: C.good,
     marginBottom: S.sm,
   },
-  statCards: { flexDirection: 'row', gap: S.sm },
-  musclesCard: { gap: S.lg, paddingVertical: S.lg },
-  statCard: {
-    flex: 1,
-    gap: 4,
-    padding: S.md,
-    borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: C.card,
-  },
-  statBig: { color: C.text, fontFamily: F.display, fontSize: 18, letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
-  recordCard: {
+  statCards: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: S.md,
-    padding: S.md,
+    paddingVertical: S.md,
+    paddingHorizontal: S.sm,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: 'rgba(233,190,88,0.35)',
-    overflow: 'hidden',
+    backgroundColor: C.card,
   },
+  musclesCard: { gap: S.lg, paddingVertical: S.lg },
+  statDivider: { width: StyleSheet.hairlineWidth, height: 32, backgroundColor: C.sep },
+  statCard: { flex: 1, gap: 2, alignItems: 'center' },
+  statBig: { color: C.text, fontFamily: F.display, fontSize: 20, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
   recordIcon: {
     width: 28,
     height: 28,
@@ -1606,73 +1598,85 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  page: { padding: S.lg, gap: S.md },
+  page: { padding: S.lg, paddingTop: S.sm, gap: S.md },
   pageDesktop: { paddingHorizontal: 40, paddingTop: S.xl, maxWidth: 760, width: '100%', alignSelf: 'center' },
   panel: { width: 360, borderLeftWidth: 1, borderLeftColor: C.border },
-  nameInput: { color: C.text, fontSize: 22, fontFamily: F.display, letterSpacing: -0.5, paddingVertical: 2 },
-  stats: { flexDirection: 'row', gap: 28, marginBottom: S.xs },
-  exHead: { flexDirection: 'row', alignItems: 'center', gap: S.sm, marginBottom: 6 },
-  exName: { color: C.accent, fontSize: 14, fontFamily: F.semi },
-  endCard: {
+  nameInput: { color: C.text, fontSize: 30, fontFamily: F.display, letterSpacing: -0.7, paddingVertical: 2 },
+  stats: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: S.sm,
-    marginTop: S.sm,
-    padding: S.md,
+    justifyContent: 'space-between',
+    gap: S.md,
+    paddingVertical: S.md,
+    paddingHorizontal: S.lg,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderStyle: 'dashed',
+    backgroundColor: C.card,
   },
+  restPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 36,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    backgroundColor: C.cardHi,
+  },
+  restText: { color: C.text, fontFamily: F.semi, fontSize: 14, fontVariant: ['tabular-nums'] },
+  finishPill: {
+    height: 34,
+    paddingHorizontal: 16,
+    borderRadius: 17,
+    justifyContent: 'center',
+    backgroundColor: C.accent,
+    marginRight: 12,
+  },
+  finishText: { color: C.onAccent, fontFamily: F.semi, fontSize: 15 },
+  exCard: { padding: S.md, gap: 4 },
+  menu: { borderRadius: R.lg, backgroundColor: C.cardHi, overflow: 'hidden' },
+  addSet: { height: 42, marginTop: S.sm },
+  exHead: { flexDirection: 'row', alignItems: 'center', gap: S.sm, marginBottom: 6 },
+  exName: { color: C.text, fontSize: 17, fontFamily: F.semi, letterSpacing: -0.3 },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: S.sm },
   setRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 2,
+    paddingVertical: 4,
     paddingHorizontal: 2,
     borderRadius: R.sm,
     borderWidth: 1,
     borderColor: 'transparent',
   },
-  setRowDone: { backgroundColor: C.goodDim },
-  colHead: {
-    color: C.textFaint,
-    fontSize: 10,
-    fontFamily: F.semi,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    textAlign: 'center',
-  },
-  colNum: { width: 28, alignItems: 'center', justifyContent: 'center', minHeight: 32 },
-  colPrev: { flex: 1, justifyContent: 'center', minHeight: 32 },
-  colInput: { width: 60 },
-  colCheck: { width: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
-  setNum: { color: C.textDim, fontSize: 13, fontFamily: F.semi, textAlign: 'center' },
+  colHead: { color: C.textFaint, fontSize: 12, fontFamily: F.medium, textAlign: 'center' },
+  headNum: { width: 34 },
+  headCheck: { width: 44 },
+  colNum: { width: 34, alignItems: 'center', justifyContent: 'center', minHeight: 42 },
+  colPrev: { flex: 1, justifyContent: 'center', minHeight: 42 },
+  colInput: { width: 66 },
+  colCheck: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  setNum: { color: C.text, fontSize: 15, fontFamily: F.semi, textAlign: 'center' },
   kindBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
+    width: 30,
+    height: 30,
+    borderRadius: 9,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   kindText: { fontSize: 12, fontFamily: F.semi },
   numChip: {
-    minWidth: 24,
-    height: 24,
+    minWidth: 30,
+    height: 30,
     paddingHorizontal: 4,
-    borderRadius: 7,
+    borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: C.cardHi,
-    borderWidth: 1,
-    borderColor: C.borderHi,
   },
-  numChipDone: { backgroundColor: 'rgba(52,199,123,0.12)', borderColor: 'rgba(52,199,123,0.45)' },
+  numChipDone: { backgroundColor: 'rgba(48,209,88,0.18)' },
   padField: { justifyContent: 'center', alignItems: 'center' },
   padFieldActive: { borderWidth: 1.5, borderColor: C.accent },
-  padFieldText: { color: C.text, fontFamily: F.semi, fontSize: 15, fontVariant: ['tabular-nums'] },
+  padFieldText: { color: C.text, fontFamily: F.semi, fontSize: 18, fontVariant: ['tabular-nums'] },
   swipeWrap: { borderRadius: R.sm, overflow: 'hidden' },
   swipeBack: {
     position: 'absolute',
@@ -1697,8 +1701,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: S.md,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: C.accentLine,
     backgroundColor: C.accentDim,
   },
   focusIcon: {
@@ -1720,50 +1722,20 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: S.lg,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: C.accentLine,
     backgroundColor: C.cardHi,
   },
-  swapSheet: { maxHeight: '86%' },
   swapSearch: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: S.sm,
-    height: 42,
+    height: 44,
     paddingHorizontal: S.md,
     borderRadius: R.md,
-    borderWidth: 1,
-    borderColor: C.borderHi,
-    backgroundColor: C.bg,
+    backgroundColor: C.cardHi,
   },
-  swapInput: { flex: 1, color: C.text, fontFamily: F.regular, fontSize: 15, height: '100%' },
+  swapInput: { flex: 1, color: C.text, fontFamily: F.regular, fontSize: 16, height: '100%' },
   swapRow: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: 10, paddingHorizontal: 4 },
-  swapRowLine: { borderBottomWidth: 1, borderBottomColor: C.border },
-  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(3,6,8,0.6)' },
-  sheet: {
-    width: '100%',
-    maxWidth: 560,
-    alignSelf: 'center',
-    gap: 6,
-    paddingHorizontal: S.lg,
-    paddingTop: 8,
-    backgroundColor: C.card,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    borderColor: C.borderHi,
-  },
-  sheetGrip: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: C.borderHi,
-    marginBottom: 8,
-  },
-  sheetRow: { flexDirection: 'row', alignItems: 'center', gap: S.md, padding: S.md, borderRadius: R.md },
-  sheetRowOn: { backgroundColor: C.accentDim },
+  swapRowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.sep },
   sheetBadge: {
     width: 30,
     height: 30,
@@ -1772,14 +1744,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sheetDivider: { height: 1, backgroundColor: C.border, marginVertical: 4 },
-  sheetAction: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: 12, paddingHorizontal: S.md },
   noteRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 6,
-    marginTop: 6,
-    marginBottom: 2,
+    marginTop: 4,
+    marginBottom: 4,
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: R.sm,
@@ -1795,17 +1765,17 @@ const styles = StyleSheet.create({
     padding: 0,
     marginTop: -1,
   },
-  prevText: { color: C.textFaint, fontSize: 12, fontFamily: F.regular, textAlign: 'center' },
+  prevText: { color: C.textFaint, fontSize: 14, fontFamily: F.regular, textAlign: 'center' },
   input: {
-    height: 30,
-    borderRadius: 7,
+    height: 40,
+    borderRadius: 10,
     backgroundColor: C.cardHi,
     color: C.text,
-    fontSize: 14,
+    fontSize: 18,
     fontFamily: F.semi,
     textAlign: 'center',
     paddingVertical: 0,
   },
   inputDone: { backgroundColor: 'transparent' },
-  check: { width: 32, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  check: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });

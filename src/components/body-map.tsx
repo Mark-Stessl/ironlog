@@ -9,7 +9,7 @@ import { C, F, S } from '@/lib/theme';
 const BODY = '#141D22';
 const IDLE = '#22303A';
 const PRIMARY = C.accent;
-const SECONDARY = 'rgba(34,211,238,0.38)';
+const SECONDARY = 'rgba(92,214,238,0.38)';
 
 /** Front and back figure with the worked muscles highlighted, plus a legend. */
 export function BodyMap({
@@ -34,7 +34,7 @@ export function BodyMap({
     if (heat) {
       const v = heat[r as Region] ?? 0;
       if (palette === 'tired') return tiredColor(v);
-      return v > 0 ? `rgba(34,211,238,${(0.2 + 0.8 * v).toFixed(2)})` : IDLE;
+      return v > 0 ? `rgba(92,214,238,${(0.2 + 0.8 * v).toFixed(2)})` : IDLE;
     }
     return primary.has(r as Region) ? PRIMARY : secondary.has(r as Region) ? SECONDARY : IDLE;
   };
@@ -92,7 +92,7 @@ export function BodyMap({
         <View style={styles.scale}>
           <Text style={text.faint}>Less</Text>
           {[0.2, 0.4, 0.6, 0.8, 1].map((v) => (
-            <View key={v} style={[styles.scaleStep, { backgroundColor: `rgba(34,211,238,${v})` }]} />
+            <View key={v} style={[styles.scaleStep, { backgroundColor: `rgba(92,214,238,${v})` }]} />
           ))}
           <Text style={text.faint}>More</Text>
         </View>

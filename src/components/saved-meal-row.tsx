@@ -6,7 +6,7 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 import { FoodThumb, type ThumbData } from '@/components/food-thumb';
 import type { SavedMeal } from '@/lib/food-db';
 import { mealLabel } from '@/lib/recipes';
-import { C, F, R, S } from '@/lib/theme';
+import { C, F, S } from '@/lib/theme';
 
 type PressState = PressableStateCallbackType & { hovered?: boolean };
 
@@ -16,16 +16,19 @@ export function SavedMealRow({
   thumbs,
   onAdd,
   onDelete,
+  last,
 }: {
   meal: SavedMeal;
   thumbs: Map<string, Omit<ThumbData, 'ref'>>;
   onAdd: () => Promise<void> | void;
   onDelete: () => void;
+  /** Last row of its card: no line under it. */
+  last?: boolean;
 }) {
   const [added, setAdded] = useState(0);
   const shown = meal.items.slice(0, 2);
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, !last && styles.line]}>
       <View style={styles.thumbs}>
         {shown.map((it, i) => (
           <View key={`${it.ref}-${i}`} style={[styles.thumb, i > 0 && styles.thumbBehind]}>
@@ -84,31 +87,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: S.md,
+    minHeight: 60,
     paddingVertical: 8,
-    paddingHorizontal: S.sm,
-    borderRadius: R.md,
+    paddingHorizontal: S.md,
   },
   thumbs: { width: 52, height: 44 },
   thumb: { position: 'absolute', left: 0, top: 0 },
-  thumbBehind: {
-    left: 26,
-    top: 18,
-    borderRadius: 9,
-    borderWidth: 2,
-    borderColor: C.bg,
-  },
-  name: { color: C.text, fontFamily: F.medium, fontSize: 14 },
+  thumbBehind: { left: 26, top: 18, borderRadius: 9, borderWidth: 2, borderColor: C.card },
+  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.sep },
+  name: { color: C.text, fontFamily: F.medium, fontSize: 15 },
   sub: { color: C.textFaint, fontFamily: F.regular, fontSize: 12, marginTop: 1 },
   forget: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   quick: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.accentLine,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: C.accentDim,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quickDone: { backgroundColor: C.accent, borderColor: C.accent },
+  quickDone: { backgroundColor: C.accent },
 });

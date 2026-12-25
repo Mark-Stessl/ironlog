@@ -20,7 +20,8 @@ Everything is stored on the phone (SQLite), so it works offline in the gym and n
 - **Body map**: a front and back figure on every exercise page showing the primary and secondary muscles it trains
 - **Custom exercises** for machines that are missing: create one right from any search (with the muscles it works); from a workout or routine it's added there straight away
 - **Routines**: build "Push Day" once and start it with one tap, or save a finished workout as a routine
-- **Overview** (the first tab and start page): a welcome with your name, this week at a glance (workouts, streak, calories and water today), a weekly progress chart switchable between volume, sets and time (tap a bar for that week, with the 12-week average), and the workout history grouped by month
+- **Today** (the first tab and start page): your next suggested routine with a Start button, your routines, this week at a glance (days trained and streak), calories and water, and how recovered each muscle is
+- **History** tab: finished workouts by month, a weekly progress chart (volume, sets or time) and your records
 - **Sounds** for new records, end of rest and finishing (mix with your music, respect the silent switch, adjustable volume from the speaker button, can be muted)
 - **Routine changes**: finish a routine workout that differed from the plan and choose to update the routine, save it as a new one, or keep the old one
 - **PR celebrations**: beat your heaviest weight, your reps at that weight, or your estimated 1RM and you get confetti, a "New PR" banner and a gold set row. One set can beat up to three records at once (tap the trophy to see them), and if a later set beats them again only the newest one counts
@@ -89,7 +90,7 @@ The web version uses the same code and keeps its data in the browser, separate f
 
 ```
 src/app/                 screens (Expo Router, one file per screen)
-  (tabs)/index.tsx       Workout tab: start a workout, routines
+  (tabs)/index.tsx       Today tab: start a workout, routines, fuel, recovery
   (tabs)/food.tsx        Food tab: calories, macros, micros, water, meals
   food-add.tsx           search foods, recipes and products
   food/[ref].tsx         amount and nutrition of a food or recipe

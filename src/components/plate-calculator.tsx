@@ -17,24 +17,6 @@ export function usesBarbell(equipment: string, name: string): boolean {
 }
 
 /** Plate button for an exercise card; opens the calculator with `weight` filled in. */
-export function PlateButton({ weight }: { weight: number | null }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Pressable
-        onPress={() => setOpen(true)}
-        hitSlop={6}
-        accessibilityRole="button"
-        accessibilityLabel="Plate calculator"
-        style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}>
-        <Ionicons name="disc-outline" size={15} color={C.accent} />
-        <Text style={styles.buttonText}>Plates</Text>
-      </Pressable>
-      {open ? <PlateCalculator initial={weight} onClose={() => setOpen(false)} /> : null}
-    </>
-  );
-}
-
 /** The bar and the plates you have, remembered between workouts. */
 function useGymPlates() {
   const db = useSQLiteContext();
@@ -154,7 +136,7 @@ export function PlateCalculator({
         <Animated.View entering={FadeIn.duration(150)} style={StyleSheet.absoluteFill}>
           <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />
         </Animated.View>
-        <Animated.View entering={ZoomIn.springify().damping(18).stiffness(260)} style={styles.card}>
+        <Animated.View entering={FadeIn.duration(160)} style={styles.card}>
           <View style={styles.head}>
             <Text style={[text.title, { fontSize: 18, flex: 1 }]}>Plate calculator</Text>
             <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Close">
@@ -286,8 +268,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     height: 28,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: C.accentLine,
     backgroundColor: C.accentDim,
   },
   line: { flexDirection: 'row', alignItems: 'center', gap: 3 },
@@ -304,30 +284,9 @@ const styles = StyleSheet.create({
     backgroundColor: C.accent,
   },
   useText: { color: C.onAccent, fontFamily: F.semi, fontSize: 15 },
-  button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    height: 28,
-    paddingHorizontal: 9,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: C.accentLine,
-    backgroundColor: C.accentDim,
-  },
-  buttonText: { color: C.accent, fontFamily: F.semi, fontSize: 12 },
   root: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: S.lg },
-  backdrop: { flex: 1, backgroundColor: 'rgba(3,6,8,0.72)' },
-  card: {
-    width: '100%',
-    maxWidth: 400,
-    gap: S.sm,
-    padding: 20,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: C.borderHi,
-    backgroundColor: C.card,
-  },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)' },
+  card: { width: '100%', maxWidth: 400, gap: S.sm, padding: 20, borderRadius: 22, backgroundColor: C.card },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 2 },
   weightRow: { flexDirection: 'row', alignItems: 'center', gap: S.sm },
   stepBtn: {
@@ -346,9 +305,7 @@ const styles = StyleSheet.create({
     gap: 4,
     height: 52,
     borderRadius: R.md,
-    backgroundColor: C.bg,
-    borderWidth: 1,
-    borderColor: C.border,
+    backgroundColor: C.cardHi,
     paddingTop: 6,
   },
   weightInput: {
@@ -366,29 +323,21 @@ const styles = StyleSheet.create({
   collar: { width: 8, height: 26, borderRadius: 3, backgroundColor: '#B8C4C8', marginRight: 2 },
   plates: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   sleeve: { flex: 1, height: 14, borderTopRightRadius: 4, borderBottomRightRadius: 4, backgroundColor: '#8A979C' },
-  result: {
-    gap: 4,
-    padding: S.md,
-    borderRadius: R.md,
-    backgroundColor: C.bg,
-    borderWidth: 1,
-    borderColor: C.border,
-  },
-  resultLabel: { color: C.textFaint, fontFamily: F.medium, fontSize: 12 },
+  result: { gap: 4, padding: S.md, borderRadius: R.md, backgroundColor: C.cardHi },
+  resultLabel: { color: C.textDim, fontFamily: F.medium, fontSize: 12 },
   resultPlates: { color: C.text, fontFamily: F.displaySemi, fontSize: 20, fontVariant: ['tabular-nums'] },
-  sectionLabel: { color: C.textFaint, fontFamily: F.semi, fontSize: 11, letterSpacing: 0.6, marginTop: 6 },
+  sectionLabel: { color: C.textDim, fontFamily: F.medium, fontSize: 13, marginTop: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    height: 32,
-    paddingHorizontal: 11,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.border,
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: 17,
+    backgroundColor: C.cardHi,
   },
-  chipOn: { borderColor: C.accentLine, backgroundColor: C.accentDim },
+  chipOn: { backgroundColor: C.accentDim },
   chipText: { color: C.textDim, fontFamily: F.semi, fontSize: 13 },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });

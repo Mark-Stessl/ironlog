@@ -55,7 +55,7 @@ export function RadarChart<K extends string>({
 
         <Polygon
           points={shape(values, progress)}
-          fill="rgba(34,211,238,0.22)"
+          fill="rgba(92,214,238,0.22)"
           stroke={C.accent}
           strokeWidth={2}
           strokeLinejoin="round"

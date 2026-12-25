@@ -83,12 +83,10 @@ export default function MeasuresScreen() {
 
 const styles = StyleSheet.create({
   icon: {
-    width: 28,
-    height: 28,
+    width: 30,
+    height: 30,
     borderRadius: 8,
-    backgroundColor: C.bg,
-    borderWidth: 1,
-    borderColor: C.border,
+    backgroundColor: C.cardHi,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -95,8 +95,8 @@ export function RestBar({
 
   const fill = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
   const barStyle = useAnimatedStyle(() => ({
-    borderColor: interpolateColor(goAnim.value, [0, 1], [C.borderHi, 'rgba(52,199,123,0.6)']),
-    backgroundColor: interpolateColor(goAnim.value, [0, 1], [C.cardHi, '#0F2A1D']),
+    borderColor: interpolateColor(goAnim.value, [0, 1], [C.borderHi, 'rgba(48,209,88,0.6)']),
+    backgroundColor: interpolateColor(goAnim.value, [0, 1], [C.cardHi, '#0C2A14']),
   }));
   const timeStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
 
@@ -154,29 +154,29 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 520,
     borderWidth: 1,
-    borderRadius: R.lg,
+    borderRadius: 20,
     overflow: 'hidden',
   },
-  track: { height: 2, backgroundColor: C.border },
-  fill: { height: 2, backgroundColor: C.accent },
+  track: { height: 3, backgroundColor: C.borderHi },
+  fill: { height: 3, backgroundColor: C.accent },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingVertical: S.sm,
     paddingHorizontal: S.md,
-    minHeight: 46,
+    minHeight: 60,
   },
   label: { color: C.textDim, fontSize: 12, fontFamily: F.medium, marginRight: 4 },
-  time: { color: C.text, fontSize: 18, fontFamily: F.displaySemi, fontVariant: ['tabular-nums'] },
+  time: { color: C.text, fontSize: 26, fontFamily: F.display, fontVariant: ['tabular-nums'] },
   btn: {
-    minWidth: 44,
-    height: 30,
-    borderRadius: R.sm,
-    backgroundColor: C.card,
+    minWidth: 48,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: C.borderHi,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
   },
-  btnText: { color: C.text, fontSize: 12, fontFamily: F.semi },
+  btnText: { color: C.text, fontSize: 14, fontFamily: F.semi },
 });

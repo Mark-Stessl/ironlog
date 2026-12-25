@@ -1,7 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router/js-tabs';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet, type ColorValue } from 'react-native';
 
+import type { IconName } from '@/components/ui';
+import { haptic } from '@/lib/haptics';
 import { C, F, useIsDesktop } from '@/lib/theme';
 
 /** Room under the tab bar for the home-screen swipe bar. */
@@ -9,20 +11,28 @@ const HOME_BAR = 22;
 /** Height of the tab bar itself: tall enough to hit without aiming. */
 const BAR = 68;
 
+/** Filled icon for the open tab, outline for the others. */
+const tabIcon =
+  (on: IconName, off: IconName) =>
+  ({ color, focused }: { color: ColorValue; focused: boolean }) => (
+    <Ionicons name={focused ? on : off} size={25} color={color as string} />
+  );
+
 export default function TabsLayout() {
   // On desktop the sidebar (root layout) replaces the bottom tab bar.
   const desktop = useIsDesktop();
   return (
     <Tabs
+      screenListeners={{ tabPress: () => haptic.tap() }}
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: C.bg },
         tabBarStyle: desktop
           ? { display: 'none' }
           : {
-              backgroundColor: C.bg,
-              borderTopColor: C.border,
-              borderTopWidth: 1,
+              backgroundColor: '#121214',
+              borderTopColor: C.sep,
+              borderTopWidth: StyleSheet.hairlineWidth,
               paddingTop: 4,
               // Web app on the phone: keep the tabs clear of the iPhone's swipe-home bar.
               ...(Platform.OS === 'web' ? { height: BAR + HOME_BAR, paddingBottom: HOME_BAR } : { height: BAR }),
@@ -34,33 +44,15 @@ export default function TabsLayout() {
         tabBarItemStyle: { height: BAR - 4, paddingVertical: 4 },
         tabBarIconStyle: { marginBottom: -2 },
       }}>
+      <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: tabIcon('today', 'today-outline') }} />
       <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Overview',
-          tabBarIcon: ({ color }) => <Ionicons name="grid-outline" size={22} color={color as string} />,
-        }}
+        name="history"
+        options={{ title: 'History', tabBarIcon: tabIcon('stats-chart', 'stats-chart-outline') }}
       />
-      <Tabs.Screen
-        name="workout"
-        options={{
-          title: 'Workout',
-          tabBarIcon: ({ color }) => <Ionicons name="barbell-outline" size={25} color={color as string} />,
-        }}
-      />
-      <Tabs.Screen
-        name="food"
-        options={{
-          title: 'Food',
-          tabBarIcon: ({ color }) => <Ionicons name="nutrition-outline" size={24} color={color as string} />,
-        }}
-      />
+      <Tabs.Screen name="food" options={{ title: 'Food', tabBarIcon: tabIcon('nutrition', 'nutrition-outline') }} />
       <Tabs.Screen
         name="profile"
-        options={{
-          title: 'Profile',
-          tabBarIcon: ({ color }) => <Ionicons name="person-circle-outline" size={25} color={color as string} />,
-        }}
+        options={{ title: 'Profile', tabBarIcon: tabIcon('person-circle', 'person-circle-outline') }}
       />
     </Tabs>
   );

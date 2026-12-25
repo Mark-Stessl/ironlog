@@ -44,11 +44,5 @@ export function FoodThumb({ item, size = 40, radius = 10 }: { item: ThumbData | 
 
 const styles = StyleSheet.create({
   box: { overflow: 'hidden', backgroundColor: C.cardHi },
-  emojiBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.border,
-  },
+  emojiBox: { alignItems: 'center', justifyContent: 'center', backgroundColor: C.cardHi },
 });

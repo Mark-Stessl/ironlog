@@ -107,12 +107,10 @@ const styles = StyleSheet.create({
     gap: S.md,
     padding: S.md,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: C.border,
     backgroundColor: C.card,
   },
   halo: { borderRadius: 80 },
-  kicker: { color: C.accent, fontFamily: F.semi, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase' },
+  kicker: { color: C.accent, fontFamily: F.semi, fontSize: 13 },
   text: { color: C.textDim, fontFamily: F.regular, fontSize: 13, lineHeight: 18 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: S.sm, marginTop: 4 },
   button: {

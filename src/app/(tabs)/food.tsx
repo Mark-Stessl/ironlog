@@ -9,7 +9,20 @@ import { CalorieRing, DetailBars, EnergySplit, MacroBars, MicroBars } from '@/co
 import { FoodThumb, type ThumbData } from '@/components/food-thumb';
 import { RecipeCard } from '@/components/recipe-card';
 import { SoundToggle } from '@/components/sound-toggle';
-import { Card, IconButton, ListCard, ListRow, Page, SectionTitle, text, type IconName } from '@/components/ui';
+import {
+  Card,
+  IconButton,
+  ListCard,
+  ListRow,
+  Page,
+  PageHeader,
+  SectionTitle,
+  text,
+  useCompactTitle,
+  type IconName,
+  down,
+  pressable,
+} from '@/components/ui';
 import { WaterCard } from '@/components/water-card';
 import { addDays, dayKey, dayStart, relativeDay } from '@/lib/calendar';
 import {
@@ -50,6 +63,7 @@ type Toast = { id: number; text: string; icon: IconName; undo?: () => Promise<vo
 export default function FoodTab() {
   const db = useSQLiteContext();
   const desktop = useIsDesktop();
+  const compact = useCompactTitle('Food');
   const today = dayKey(Date.now());
   const [day, setDay] = useState(today);
   // The calendar opens a specific day with /food?day=2026-11-12.
@@ -206,20 +220,23 @@ export default function FoodTab() {
         const entries = log.filter((e) => e.meal === m.key);
         const kcal = sum(entries.map((e) => e.n)).kcal ?? 0;
         const before = (data?.yesterday ?? []).filter((e) => e.meal === m.key);
+        const usual = (data?.saved ?? []).filter((x) => x.meal === m.key).slice(0, 3);
         return (
-          <Animated.View key={m.key} entering={FadeInDown.delay(mi * 40).duration(260)}>
+          <View key={m.key} style={{ gap: S.sm }}>
             <SectionTitle
-              title={entries.length ? `${m.label} · ${Math.round(kcal)} kcal` : m.label}
+              title={m.label}
               right={
-                <View style={{ flexDirection: 'row' }}>
-                  {entries.length ? (
+                entries.length ? (
+                  <View style={styles.mealHead}>
+                    <Text style={styles.mealKcal}>{Math.round(kcal)} kcal</Text>
                     <IconButton
                       icon="bookmark-outline"
                       label={`Save ${m.label.toLowerCase()} as a usual meal`}
+                      color={C.accent}
                       onPress={() => saveUsual(m.key)}
                     />
-                  ) : null}
-                </View>
+                  </View>
+                ) : null
               }
             />
             {data?.photos[m.key] ? (
@@ -269,9 +286,12 @@ export default function FoodTab() {
                   <Pressable
                     onPress={() => openAdd(m.key)}
                     accessibilityRole="button"
-                    style={({ pressed }) => [styles.addMeal, pressed && { opacity: 0.7 }]}>
-                    <Ionicons name={m.icon} size={16} color={C.textDim} />
-                    <Text style={styles.addMealLabel}>Add {m.label.toLowerCase()}</Text>
+                    style={({ pressed }) => [styles.addMeal, pressable, pressed && down]}>
+                    <Ionicons name={m.icon} size={18} color={C.textFaint} />
+                    <Text style={styles.addMealLabel} numberOfLines={1}>
+                      Add {m.label.toLowerCase()}
+                    </Text>
+                    <Ionicons name="add-circle" size={24} color={C.accent} />
                   </Pressable>
                   {before.length ? (
                     <Pressable
@@ -282,42 +302,38 @@ export default function FoodTab() {
                         reload();
                       }}
                       accessibilityRole="button"
-                      style={({ pressed }) => [styles.copy, pressed && { opacity: 0.7 }]}>
-                      <Ionicons name="copy-outline" size={14} color={C.accent} />
+                      style={({ pressed }) => [styles.copy, pressable, pressed && down]}>
+                      <Ionicons name="copy-outline" size={15} color={C.accent} />
                       <Text style={styles.copyLabel}>Same as yesterday</Text>
                     </Pressable>
                   ) : null}
                 </View>
-                {(data?.saved ?? [])
-                  .filter((x) => x.meal === m.key)
-                  .slice(0, 3)
-                  .map((x) => (
-                    <View key={x.id} style={styles.usualRow}>
-                      <Pressable
+                {usual.length ? (
+                  <ListCard>
+                    {usual.map((x, i) => (
+                      <ListRow
+                        key={x.id}
+                        last={i === usual.length - 1}
                         onPress={() => addSaved(x, m.key)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Add ${x.name}`}
-                        style={({ pressed }) => [styles.usual, pressed && { opacity: 0.7 }]}>
-                        <Ionicons name="bookmark" size={14} color={C.accent} />
+                        style={styles.usual}>
+                        <Ionicons name="bookmark" size={15} color={C.accent} />
                         <Text style={styles.usualName} numberOfLines={1}>
                           {x.name}
                         </Text>
                         <Text style={text.faint}>{Math.round(x.total.kcal ?? 0)} kcal</Text>
-                        <Ionicons name="add" size={18} color={C.accent} />
-                      </Pressable>
-                      <Pressable
-                        onPress={() => forgetSaved(x)}
-                        hitSlop={4}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Delete usual meal ${x.name}`}
-                        style={({ pressed }) => [styles.usualDelete, pressed && { backgroundColor: C.cardHi }]}>
-                        <Ionicons name="trash-outline" size={16} color={C.textDim} />
-                      </Pressable>
-                    </View>
-                  ))}
+                        <IconButton
+                          icon="trash-outline"
+                          label={`Delete usual meal ${x.name}`}
+                          size={16}
+                          onPress={() => forgetSaved(x)}
+                        />
+                      </ListRow>
+                    ))}
+                  </ListCard>
+                ) : null}
               </View>
             )}
-          </Animated.View>
+          </View>
         );
       })}
     </View>
@@ -384,35 +400,31 @@ export default function FoodTab() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Page topInset maxWidth={1100}>
-        <View style={styles.head}>
-          <View style={{ flex: 1 }}>
-            <Text style={text.title}>Food</Text>
-            <Text style={text.dim}>
-              {data?.settings.profile ? 'Goals from your body profile' : 'EU reference intakes'}
-            </Text>
-          </View>
-          {/* One capsule for the three page buttons, in the style of the Workout tab's sound button. */}
-          <View style={styles.headIcons}>
-            <IconButton
-              icon="restaurant-outline"
-              label="All recipes"
-              size={22}
-              color={C.accent}
-              onPress={() => router.push('/recipes')}
-            />
-            <View style={styles.headDivider} />
-            <SoundToggle size={22} tint={C.accent} />
-            <View style={styles.headDivider} />
-            <IconButton
-              icon="options-outline"
-              label="Nutrition goals"
-              size={22}
-              color={C.accent}
-              onPress={() => router.push('/nutrition-goals')}
-            />
-          </View>
-        </View>
+      <Page topInset maxWidth={1100} onScroll={compact.onScroll}>
+        <PageHeader
+          title="Food"
+          eyebrow={data?.settings.profile ? 'Goals from your body profile' : 'EU reference intakes'}
+          right={
+            // One capsule for the three page buttons.
+            <View style={styles.headIcons}>
+              <IconButton
+                icon="restaurant-outline"
+                label="All recipes"
+                size={21}
+                color={C.accent}
+                onPress={() => router.push('/recipes')}
+              />
+              <SoundToggle size={21} tint={C.accent} />
+              <IconButton
+                icon="options-outline"
+                label="Nutrition goals"
+                size={21}
+                color={C.accent}
+                onPress={() => router.push('/nutrition-goals')}
+              />
+            </View>
+          }
+        />
 
         <DaySwitcher day={day} today={today} onChange={setDay} />
 
@@ -438,6 +450,7 @@ export default function FoodTab() {
           (ODbL). Goals: EU reference intakes (Regulation 1169/2011) and EFSA.
         </Text>
       </Page>
+      {compact.bar}
       {toast ? (
         <Animated.View
           key={toast.id}
@@ -563,7 +576,7 @@ function EntryRow({
         onPress={() => router.push({ pathname: '/food/[ref]', params: { ref: e.ref, entry: String(e.id) } })}>
         <FoodThumb item={thumb} size={38} radius={10} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={text.strong} numberOfLines={1}>
+          <Text style={text.strong} numberOfLines={2}>
             {e.name}
           </Text>
           <Text style={text.faint} numberOfLines={1}>
@@ -588,18 +601,14 @@ function EntryRow({
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'flex-end', gap: S.md },
   headIcons: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 48,
-    paddingHorizontal: 4,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: C.accentLine,
-    backgroundColor: C.accentDim,
+    height: 44,
+    paddingHorizontal: 2,
+    borderRadius: 22,
+    backgroundColor: C.card,
   },
-  headDivider: { width: 1, height: 20, backgroundColor: C.accentLine },
   daySwitch: { flexDirection: 'row', alignItems: 'center', gap: S.sm, marginBottom: S.xs },
   dayStep: {
     flexDirection: 'row',
@@ -610,12 +619,10 @@ const styles = StyleSheet.create({
     paddingLeft: 8,
     paddingRight: 12,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: C.accentLine,
-    backgroundColor: C.accentDim,
+    backgroundColor: C.card,
   },
   dayStepRight: { paddingLeft: 12, paddingRight: 8, justifyContent: 'flex-end' },
-  dayStepOff: { borderColor: C.border, backgroundColor: 'transparent', opacity: 0.6 },
+  dayStepOff: { backgroundColor: 'transparent', opacity: 0.6 },
   dayStepPressed: { transform: [{ scale: 0.96 }], opacity: 0.8 },
   dayStepText: { color: C.text, fontFamily: F.semi, fontSize: 13, flexShrink: 1 },
   dayCenter: { flex: 1, minWidth: 0, alignItems: 'center', gap: 1 },
@@ -628,32 +635,31 @@ const styles = StyleSheet.create({
   summaryTop: { flexDirection: 'row', alignItems: 'center', gap: S.xl },
   eatenRow: { flexDirection: 'row', gap: S.md },
   statValue: { color: C.text, fontFamily: F.displaySemi, fontSize: 16, fontVariant: ['tabular-nums'] },
+  mealHead: { flexDirection: 'row', alignItems: 'center', gap: S.xs },
+  mealKcal: { color: C.textFaint, fontFamily: F.medium, fontSize: 14, fontVariant: ['tabular-nums'] },
   emptyMeal: { flexDirection: 'row', gap: S.sm },
   addMeal: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: S.sm,
-    height: 46,
-    paddingHorizontal: S.md,
+    height: 52,
+    paddingLeft: S.md,
+    paddingRight: 10,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: C.borderHi,
+    backgroundColor: C.card,
   },
-  addMealLabel: { color: C.textDim, fontFamily: F.medium, fontSize: 13 },
+  addMealLabel: { flex: 1, color: C.text, fontFamily: F.medium, fontSize: 15 },
   copy: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 46,
+    height: 52,
     paddingHorizontal: S.md,
     borderRadius: R.lg,
     backgroundColor: C.accentDim,
-    borderWidth: 1,
-    borderColor: C.accentLine,
   },
-  copyLabel: { color: C.text, fontFamily: F.semi, fontSize: 12 },
+  copyLabel: { color: C.accent, fontFamily: F.semi, fontSize: 13 },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   seeAllText: { color: C.accent, fontFamily: F.semi, fontSize: 13 },
   ideas: { gap: S.sm, paddingBottom: 4 },
@@ -662,35 +668,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: C.borderHi,
+    backgroundColor: C.card,
   },
   addMore: { flexDirection: 'row', alignItems: 'center', gap: S.sm, paddingHorizontal: S.md, height: 46 },
   addMoreText: { color: C.accent, fontFamily: F.semi, fontSize: 14 },
-  usualRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  usualDelete: {
-    width: 42,
-    height: 42,
-    borderRadius: R.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: C.border,
-  },
-  usual: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: S.sm,
-    height: 42,
-    paddingHorizontal: S.md,
-    borderRadius: R.lg,
-    backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.border,
-  },
-  usualName: { flex: 1, minWidth: 0, color: C.text, fontFamily: F.medium, fontSize: 13 },
+  usual: { gap: S.sm, paddingVertical: 6, paddingRight: 8 },
+  usualName: { flex: 1, minWidth: 0, color: C.text, fontFamily: F.medium, fontSize: 14 },
   removeEntry: {
     width: 32,
     height: 32,
@@ -713,10 +696,8 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingLeft: S.md,
     paddingRight: 6,
-    borderRadius: R.lg,
+    borderRadius: 14,
     backgroundColor: C.cardHi,
-    borderWidth: 1,
-    borderColor: C.borderHi,
     shadowColor: '#000',
     shadowOpacity: 0.35,
     shadowRadius: 16,

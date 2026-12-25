@@ -148,13 +148,11 @@ export default function NewExercise() {
 const styles = StyleSheet.create({
   page: { padding: S.lg, gap: S.lg, width: '100%', maxWidth: 560, alignSelf: 'center', paddingBottom: 48 },
   input: {
-    height: 44,
+    height: 46,
     borderRadius: R.md,
-    borderWidth: 1,
-    borderColor: C.borderHi,
     backgroundColor: C.card,
     color: C.text,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: F.medium,
     paddingHorizontal: S.md,
   },

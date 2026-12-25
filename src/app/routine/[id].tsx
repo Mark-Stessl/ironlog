@@ -93,7 +93,7 @@ function RoutineEditor({
     await renameRoutine(db, routine.id, name);
     haptic.success();
     if (router.canGoBack()) router.back();
-    else router.replace('/workout');
+    else router.replace('/');
   };
 
   const start = async () => {
@@ -178,9 +178,9 @@ function RoutineEditor({
                 onHeight={i === 0 ? setRowH : undefined}
                 head={
                   <>
-                    <ExerciseImage name={ex.name} equipment={ex.equipment} size={32} radius={7} />
+                    <ExerciseImage name={ex.name} equipment={ex.equipment} size={40} radius={9} />
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={text.strong} numberOfLines={1}>
+                      <Text style={text.strong} numberOfLines={2}>
                         {ex.name}
                       </Text>
                       <Text style={text.faint} numberOfLines={1}>
@@ -188,12 +188,24 @@ function RoutineEditor({
                       </Text>
                     </View>
                   </>
+                }
+                action={
+                  <IconButton
+                    icon="close"
+                    label={`Remove ${ex.name}`}
+                    color={C.textFaint}
+                    size={16}
+                    onPress={async () => {
+                      await removeRoutineExercise(db, ex.id);
+                      await reload();
+                    }}
+                  />
                 }>
                 <View style={styles.stepper}>
                   <IconButton
                     icon="remove"
                     label={`One set less for ${ex.name}`}
-                    size={15}
+                    size={16}
                     onPress={async () => {
                       await setRoutineExerciseSets(db, ex.id, ex.target_sets - 1);
                       await reload();
@@ -203,23 +215,13 @@ function RoutineEditor({
                   <IconButton
                     icon="add"
                     label={`One set more for ${ex.name}`}
-                    size={15}
+                    size={16}
                     onPress={async () => {
                       await setRoutineExerciseSets(db, ex.id, ex.target_sets + 1);
                       await reload();
                     }}
                   />
                 </View>
-                <IconButton
-                  icon="close"
-                  label={`Remove ${ex.name}`}
-                  color={C.textFaint}
-                  size={16}
-                  onPress={async () => {
-                    await removeRoutineExercise(db, ex.id);
-                    await reload();
-                  }}
-                />
               </DraggableRow>
             ))}
           </DragSortProvider>
@@ -249,7 +251,7 @@ function RoutineEditor({
         {exercises.length > 0 ? <Button label="Start now" icon="play" kind="ghost" onPress={start} /> : null}
       </View>
       <Text style={[text.faint, desktop ? undefined : { textAlign: 'center' }]}>
-        Saving won't start a workout. Start it from the Workout tab whenever you're ready.
+        Saving won't start a workout. Start it from the Today tab whenever you're ready.
       </Text>
     </ScrollView>
   );
@@ -282,12 +284,14 @@ function DraggableRow({
   id,
   last,
   head,
+  action,
   children,
   onHeight,
 }: {
   id: number;
   last: boolean;
   head: ReactNode;
+  action: ReactNode;
   children: ReactNode;
   onHeight?: (h: number) => void;
 }) {
@@ -298,11 +302,14 @@ function DraggableRow({
       ref={box}
       onLayout={onHeight ? (e) => onHeight(Math.round(e.nativeEvent.layout.height)) : undefined}
       style={[styles.dragRow, !last && styles.dragRowLine, drag.held && styles.dragRowHeld, drag.style]}>
-      <GestureDetector gesture={drag.gesture} touchAction="pan-y">
-        <View style={styles.dragHandle} accessibilityHint="Hold and drag to move the exercise">
-          {head}
-        </View>
-      </GestureDetector>
+      <View style={styles.dragTop}>
+        <GestureDetector gesture={drag.gesture} touchAction="pan-y">
+          <View style={styles.dragHandle} accessibilityHint="Hold and drag to move the exercise">
+            {head}
+          </View>
+        </GestureDetector>
+        {action}
+      </View>
       {children}
     </Animated.View>
   );
@@ -310,9 +317,7 @@ function DraggableRow({
 
 const styles = StyleSheet.create({
   dragRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: S.md,
+    gap: S.xs,
     paddingHorizontal: S.md,
     paddingVertical: 10,
     backgroundColor: C.card,
@@ -321,8 +326,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     userSelect: 'none',
   },
-  dragRowLine: { borderBottomWidth: 1, borderBottomColor: C.border },
+  dragRowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.sep },
   dragRowHeld: { borderRadius: R.md, borderWidth: 1, borderColor: C.accent },
+  dragTop: { flexDirection: 'row', alignItems: 'center', gap: S.sm },
   dragHandle: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: S.md },
   page: { padding: S.lg, gap: 6, paddingBottom: S.xxl },
   pageDesktop: { paddingHorizontal: 40, paddingTop: S.xl, maxWidth: 760, width: '100%', alignSelf: 'center' },
@@ -331,15 +337,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: S.sm,
-    height: 50,
+    height: 52,
     paddingHorizontal: 14,
     borderRadius: R.md,
     borderWidth: 1,
-    borderColor: C.borderHi,
+    borderColor: 'transparent',
     backgroundColor: C.card,
   },
   nameInput: { flex: 1, color: C.text, fontSize: 19, fontFamily: F.display, letterSpacing: -0.4, paddingVertical: 0 },
-  stepper: { flexDirection: 'row', alignItems: 'center' },
-  stepperValue: { color: C.textDim, fontSize: 12, fontFamily: F.medium, minWidth: 44, textAlign: 'center' },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginLeft: 52,
+    borderRadius: 18,
+    backgroundColor: C.cardHi,
+  },
+  stepperValue: { color: C.text, fontSize: 13, fontFamily: F.semi, minWidth: 52, textAlign: 'center' },
   actions: { flexDirection: 'row', gap: S.sm, marginTop: S.lg },
 });
