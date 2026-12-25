@@ -4,14 +4,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
   FadeIn,
-  FadeInDown,
   FadeOut,
-  SlideInDown,
   SlideInRight,
   ZoomIn,
   cancelAnimation,
@@ -33,6 +31,8 @@ import { ExerciseImage } from '@/components/exercise-image';
 import { NumberPadProvider, useNumberPad } from '@/components/number-pad';
 import { PlateLine, usesBarbell } from '@/components/plate-calculator';
 import { RaceBar } from '@/components/race-bar';
+import { Sheet } from '@/components/sheet';
+import { down } from '@/components/ui';
 import {
   addSet,
   deleteSet,
@@ -61,7 +61,7 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const KIND: Record<string, { letter: string; color: string; name: string }> = {
   warmup: { letter: 'W', color: '#F59E0B', name: 'Warm-up' },
   drop: { letter: 'D', color: '#A78BFA', name: 'Drop set' },
-  failure: { letter: 'F', color: '#F87171', name: 'Failure' },
+  failure: { letter: 'F', color: C.danger, name: 'Failure' },
 };
 
 type Step = { ex: WorkoutExercise; set: SetRow; exIndex: number; setIndex: number };
@@ -747,7 +747,6 @@ function SetMenu({
   onAdd: (k?: SetKind) => void;
   onRemove: () => void;
 }) {
-  const insets = useSafeAreaInsets();
   const types: { kind: SetKind; letter: string; color: string; name: string; hint: string }[] = [
     { kind: 'normal', letter: '1', color: C.text, name: 'Normal set', hint: 'Counts for stats and records' },
     { kind: 'warmup', ...KIND.warmup, hint: 'Left out of stats and records' },
@@ -755,28 +754,25 @@ function SetMenu({
     { kind: 'failure', ...KIND.failure, hint: "Went until you couldn't do another rep" },
   ];
   return (
-    <Modal visible transparent animationType="none" onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Animated.View entering={FadeIn.duration(150)} style={StyleSheet.absoluteFill}>
-          <Pressable style={styles.menuBackdrop} onPress={onClose} accessibilityLabel="Close" />
-        </Animated.View>
-        <Animated.View
-          entering={SlideInDown.springify().damping(20).stiffness(220)}
-          style={[styles.menu, { paddingBottom: Math.max(insets.bottom, S.lg) + 16 }]}>
-          <View style={styles.menuGrip} />
-          <Text style={styles.menuTitle}>{title}</Text>
-          {cardio
-            ? null
-            : types.map((t) => {
+    <Sheet onClose={onClose} header={<Text style={styles.menuTitle}>{title}</Text>}>
+      {(close) => (
+        <>
+          {cardio ? null : (
+            <View style={styles.menuGroup}>
+              {types.map((t, i) => {
                 const on = current === t.kind;
                 return (
                   <Pressable
                     key={t.kind}
-                    onPress={() => onKind(t.kind)}
+                    onPress={() => close(() => onKind(t.kind))}
                     accessibilityRole="button"
                     accessibilityLabel={t.name}
                     accessibilityState={{ selected: on }}
-                    style={({ pressed }) => [styles.menuRow, on && styles.menuRowOn, pressed && { opacity: 0.75 }]}>
+                    style={({ pressed }) => [
+                      styles.menuRow,
+                      i < types.length - 1 && styles.menuLine,
+                      pressed && { opacity: 0.75 },
+                    ]}>
                     <View style={[styles.menuBadge, { borderColor: t.color }]}>
                       <Text style={[styles.menuBadgeText, { color: t.color }]}>{t.letter}</Text>
                     </View>
@@ -784,24 +780,25 @@ function SetMenu({
                       <Text style={styles.menuName}>{t.name}</Text>
                       <Text style={styles.faint}>{t.hint}</Text>
                     </View>
-                    {on ? <Ionicons name="checkmark-circle" size={22} color={C.accent} /> : null}
+                    {on ? <Ionicons name="checkmark" size={22} color={C.accent} /> : null}
                   </Pressable>
                 );
               })}
-          <View style={styles.menuDivider} />
+            </View>
+          )}
           <View style={styles.menuActions}>
             <Pressable
-              onPress={() => onAdd()}
+              onPress={() => close(() => onAdd())}
               accessibilityRole="button"
-              style={({ pressed }) => [styles.menuAction, pressed && { opacity: 0.75 }]}>
+              style={({ pressed }) => [styles.menuAction, pressed && down]}>
               <Ionicons name="add-circle-outline" size={22} color={C.accent} />
               <Text style={styles.menuActionText}>Add a set</Text>
             </Pressable>
             {cardio ? null : (
               <Pressable
-                onPress={() => onAdd('drop')}
+                onPress={() => close(() => onAdd('drop'))}
                 accessibilityRole="button"
-                style={({ pressed }) => [styles.menuAction, pressed && { opacity: 0.75 }]}>
+                style={({ pressed }) => [styles.menuAction, pressed && down]}>
                 <Ionicons name="trending-down" size={22} color={KIND.drop.color} />
                 <Text style={styles.menuActionText}>Add a drop set</Text>
               </Pressable>
@@ -809,16 +806,16 @@ function SetMenu({
           </View>
           {canRemove ? (
             <Pressable
-              onPress={onRemove}
+              onPress={() => close(onRemove)}
               accessibilityRole="button"
               style={({ pressed }) => [styles.menuRemove, pressed && { opacity: 0.75 }]}>
               <Ionicons name="trash-outline" size={18} color={C.danger} />
               <Text style={[styles.menuName, { color: C.danger }]}>Remove this set</Text>
             </Pressable>
           ) : null}
-        </Animated.View>
-      </View>
-    </Modal>
+        </>
+      )}
+    </Sheet>
   );
 }
 
@@ -953,12 +950,12 @@ function RestView({ endAt, total, next, race }: { endAt: number; total: number; 
       <Text style={styles.restLabel}>{go ? 'Go' : 'Rest'}</Text>
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
         <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-          <Circle cx={size / 2} cy={size / 2} r={r} stroke={C.border} strokeWidth={stroke} fill="none" />
+          <Circle cx={size / 2} cy={size / 2} r={r} stroke={C.card} strokeWidth={stroke} fill="none" />
           <AnimatedCircle
             cx={size / 2}
             cy={size / 2}
             r={r}
-            stroke={go ? C.good : last ? C.accent : '#1E9DB3'}
+            stroke={go ? C.good : C.accent}
             strokeWidth={stroke}
             fill="none"
             strokeLinecap="round"
@@ -992,7 +989,7 @@ function RestView({ endAt, total, next, race }: { endAt: number; total: number; 
       </View>
       <RaceBar race={race} compact />
       {nx ? (
-        <Animated.View entering={FadeInDown.delay(150).springify()} style={styles.upNext}>
+        <Animated.View entering={FadeIn.delay(120).duration(220)} style={styles.upNext}>
           <ExerciseImage name={nx.ex.name} equipment={nx.ex.equipment} size={40} radius={9} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.upNextLabel}>Up next</Text>
@@ -1099,7 +1096,7 @@ const styles = StyleSheet.create({
   roundButtonGhost: { minWidth: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   progress: { flexDirection: 'row', gap: 6 },
   progressGroup: { flex: 1, flexDirection: 'row', gap: 2 },
-  seg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: C.border },
+  seg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: C.cardHi },
   segDone: { backgroundColor: C.good },
   segCurrent: { backgroundColor: C.accent, height: 7, marginTop: -1 },
 
@@ -1123,7 +1120,7 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: C.borderHi,
+    borderColor: 'transparent',
     backgroundColor: C.cardHi,
   },
   addChip: {
@@ -1133,33 +1130,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 32,
     borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.accentLine,
     backgroundColor: C.accentDim,
   },
   addChipText: { color: C.accent, fontFamily: F.semi, fontSize: 14 },
-  menuBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
-  menu: {
-    backgroundColor: C.card,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    borderWidth: 1,
-    borderColor: C.border,
-    paddingHorizontal: S.lg,
-    paddingTop: S.sm,
-    gap: 6,
-  },
-  menuGrip: {
-    alignSelf: 'center',
-    width: 38,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: C.borderHi,
-    marginBottom: 6,
-  },
-  menuTitle: { color: C.text, fontFamily: F.display, fontSize: 20, marginBottom: 4 },
-  menuRow: { flexDirection: 'row', alignItems: 'center', gap: S.md, padding: 10, borderRadius: R.lg },
-  menuRowOn: { backgroundColor: C.accentDim },
+  menuTitle: { color: C.text, fontFamily: F.display, fontSize: 20 },
+  menuGroup: { backgroundColor: C.cardHi, borderRadius: R.lg, overflow: 'hidden' },
+  menuLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.borderHi },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: 10, paddingHorizontal: S.md },
   menuBadge: {
     width: 34,
     height: 34,
@@ -1170,7 +1147,6 @@ const styles = StyleSheet.create({
   },
   menuBadgeText: { fontFamily: F.display, fontSize: 15 },
   menuName: { color: C.text, fontFamily: F.semi, fontSize: 16 },
-  menuDivider: { height: 1, backgroundColor: C.border, marginVertical: 6 },
   menuActions: { flexDirection: 'row', gap: S.sm },
   menuAction: {
     flex: 1,
@@ -1179,10 +1155,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     height: 52,
-    borderRadius: R.lg,
+    borderRadius: 14,
     backgroundColor: C.cardHi,
-    borderWidth: 1,
-    borderColor: C.border,
   },
   menuActionText: { color: C.text, fontFamily: F.semi, fontSize: 15 },
   menuRemove: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48 },
@@ -1227,20 +1201,18 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
   },
-  bigLabel: { color: C.textDim, fontFamily: F.semi, fontSize: 13, letterSpacing: 1.5, textTransform: 'uppercase' },
+  bigLabel: { color: C.textFaint, fontFamily: F.semi, fontSize: 15 },
   plateSlot: { height: 24, justifyContent: 'center' },
   steppers: { flexDirection: 'row', gap: S.md, marginTop: 4 },
   stepper: {
-    width: 56,
-    height: 48,
-    borderRadius: 14,
+    width: 60,
+    height: 50,
+    borderRadius: 25,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: C.cardHi,
-    borderWidth: 1,
-    borderColor: C.border,
+    backgroundColor: C.card,
   },
-  stepperPressed: { backgroundColor: C.accentDim, borderColor: C.accentLine },
+  stepperPressed: { backgroundColor: C.accentDim },
 
   hints: { alignItems: 'center', gap: S.sm, marginTop: S.xl },
   ghost: { color: C.textDim, fontFamily: F.medium, fontSize: 14 },
@@ -1251,9 +1223,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(233,190,88,0.5)',
-    backgroundColor: 'rgba(233,190,88,0.12)',
+    backgroundColor: 'rgba(233,190,88,0.14)',
   },
   prText: { color: C.gold, fontFamily: F.semi, fontSize: 13 },
   almost: { color: C.gold, fontFamily: F.medium, fontSize: 13, opacity: 0.85 },
@@ -1264,8 +1234,6 @@ const styles = StyleSheet.create({
     padding: 4,
     justifyContent: 'center',
     backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.borderHi,
     overflow: 'hidden',
   },
   slideTrail: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 36, backgroundColor: C.accentDim },
@@ -1291,7 +1259,7 @@ const styles = StyleSheet.create({
   doneText: { color: C.good, fontFamily: F.display, fontSize: 22 },
 
   restWrap: { alignItems: 'center', justifyContent: 'center', gap: S.xl },
-  restLabel: { color: C.textDim, fontFamily: F.semi, fontSize: 14, letterSpacing: 3, textTransform: 'uppercase' },
+  restLabel: { color: C.textDim, fontFamily: F.semi, fontSize: 17 },
   restTime: { color: C.text, fontFamily: F.display, fontSize: 76, fontVariant: ['tabular-nums'] },
   restButtons: { flexDirection: 'row', gap: S.md },
   restButton: {
@@ -1301,11 +1269,9 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: C.cardHi,
-    borderWidth: 1,
-    borderColor: C.border,
+    backgroundColor: C.card,
   },
-  restSkip: { backgroundColor: C.accent, borderColor: C.accent, minWidth: 96 },
+  restSkip: { backgroundColor: C.accent, minWidth: 96 },
   restButtonText: { color: C.text, fontFamily: F.semi, fontSize: 16 },
   upNext: {
     flexDirection: 'row',
@@ -1315,10 +1281,8 @@ const styles = StyleSheet.create({
     padding: S.md,
     borderRadius: R.lg,
     backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.border,
   },
-  upNextLabel: { color: C.accent, fontFamily: F.semi, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase' },
+  upNextLabel: { color: C.accent, fontFamily: F.semi, fontSize: 12 },
   upNextName: { color: C.text, fontFamily: F.semi, fontSize: 16 },
 
   doneBadge: {

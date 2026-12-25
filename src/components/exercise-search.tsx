@@ -173,7 +173,7 @@ export function ExerciseSearch({
           onCreate && results.length > 0 ? (
             <Pressable
               onPress={() => onCreate(query.trim())}
-              style={(s: PressState) => [styles.createRow, (s.hovered || s.pressed) && { borderColor: C.accentLine }]}>
+              style={(s: PressState) => [styles.createRow, (s.hovered || s.pressed) && { backgroundColor: C.cardHi }]}>
               <View style={styles.createIcon}>
                 <Ionicons name="add" size={18} color={C.accent} />
               </View>
@@ -201,8 +201,6 @@ const styles = StyleSheet.create({
     marginHorizontal: S.sm,
     padding: S.md,
     borderRadius: R.md,
-    borderWidth: 1,
-    borderColor: C.accentLine,
     backgroundColor: C.accentDim,
   },
   searchBox: {
@@ -210,20 +208,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: S.sm,
     paddingHorizontal: S.md,
-    height: 36,
+    height: 44,
     borderRadius: R.md,
     backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.border,
   },
-  searchInput: { flex: 1, color: C.text, fontSize: 13, fontFamily: F.regular, paddingVertical: 0 },
+  searchInput: { flex: 1, color: C.text, fontSize: 16, fontFamily: F.regular, paddingVertical: 0, minWidth: 0 },
   chips: { gap: 6, paddingVertical: S.sm, alignItems: 'center' },
-  chipDivider: { width: 1, height: 16, backgroundColor: C.border, marginHorizontal: 4 },
+  chipDivider: { width: 1, height: 16, backgroundColor: C.sep, marginHorizontal: 4 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: S.md,
-    paddingVertical: 7,
+    minHeight: 56,
+    paddingVertical: 8,
     paddingHorizontal: S.sm,
     borderRadius: R.md,
   },
@@ -234,21 +231,16 @@ const styles = StyleSheet.create({
     marginHorizontal: S.sm,
     padding: S.lg,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: C.accentLine,
+    backgroundColor: C.card,
   },
   createRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: S.md,
     marginTop: S.sm,
-    paddingVertical: 8,
-    paddingHorizontal: S.sm,
-    borderRadius: R.md,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: C.border,
+    padding: S.sm,
+    borderRadius: R.lg,
+    backgroundColor: C.card,
   },
   createIcon: {
     width: 38,
@@ -258,6 +250,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowName: { color: C.text, fontSize: 13, fontFamily: F.medium },
+  rowName: { color: C.text, fontSize: 15, fontFamily: F.medium },
   rowMeta: { color: C.textFaint, fontSize: 12, fontFamily: F.regular, marginTop: 1 },
 });

@@ -81,7 +81,7 @@ function Story({ story, sigils }: { story: YearStory; sigils: Sigil[] }) {
   return (
     <View style={styles.screen}>
       <LinearGradient
-        key={slide.key}
+        key={`bg-${slide.key}`}
         colors={slide.colors}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
@@ -169,7 +169,7 @@ function buildSlides(y: YearStory, sigils: Sigil[], width: number): Slide[] {
   if (!y.workouts) {
     slides.push({
       key: 'empty',
-      colors: ['#0A0F12', '#172127'],
+      colors: ['#000000', '#1C1C1E'],
       body: <Line big="Nothing logged yet" sub={`Finish a workout in ${y.year} and your story starts here.`} />,
     });
     return slides;
@@ -454,7 +454,6 @@ const styles = StyleSheet.create({
     fontFamily: F.semi,
     fontSize: 15,
     letterSpacing: 2,
-    textTransform: 'uppercase',
   },
   giant: { color: '#fff', fontFamily: F.display, fontSize: 104, lineHeight: 112, fontVariant: ['tabular-nums'] },
   huge: { color: '#fff', fontFamily: F.display, fontSize: 40, lineHeight: 46 },

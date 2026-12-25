@@ -4,8 +4,7 @@ import '@/global.css';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
-import { SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk/600SemiBold';
-import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { useFonts } from 'expo-font';
 import { DarkTheme, ThemeProvider } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -42,8 +41,7 @@ export default function RootLayout() {
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
-    SpaceGrotesk_600SemiBold,
-    SpaceGrotesk_700Bold,
+    Inter_700Bold,
   });
 
   // Wait for the fonts (fall back to system fonts if they fail to load).
@@ -62,7 +60,7 @@ export default function RootLayout() {
                   screenOptions={{
                     headerStyle: { backgroundColor: C.bg },
                     headerTintColor: C.text,
-                    headerTitleStyle: { fontFamily: F.semi, fontSize: 15 },
+                    headerTitleStyle: { fontFamily: F.semi, fontSize: 17 },
                     headerShadowVisible: false,
                     headerBackButtonDisplayMode: 'minimal',
                     contentStyle: { backgroundColor: C.bg },

@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type PressableStateCallbackType } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { Avatar } from '@/components/avatar';
 import { BodyMap } from '@/components/body-map';
@@ -12,7 +12,21 @@ import { SigilView } from '@/components/sigil';
 import { CountUp } from '@/components/count-up';
 import { MuscleBars } from '@/components/muscle-bars';
 import { RadarChart } from '@/components/radar-chart';
-import { Card, Chip, Empty, Page, SectionTitle, text, type IconName } from '@/components/ui';
+import {
+  Card,
+  Empty,
+  IconButton,
+  ListCard,
+  ListRow,
+  Page,
+  SectionTitle,
+  Segmented,
+  text,
+  useCompactTitle,
+  type IconName,
+  down,
+  pressable,
+} from '@/components/ui';
 import { backupDue } from '@/lib/backup';
 import { dayKey, dayStreak } from '@/lib/calendar';
 import {
@@ -31,12 +45,12 @@ import {
 } from '@/lib/db';
 import { fmtMeasure, WEIGHT } from '@/lib/measures';
 import { dailyTotals, getGoals, waterBetween } from '@/lib/food-db';
-import { fmtAgo, fmtDurationShort, fmtVolume, plural } from '@/lib/format';
+import { fmtDurationShort, fmtVolume, plural } from '@/lib/format';
 import { groupRecords, recordBook } from '@/lib/records';
 import { buildSigil, sigilInputs } from '@/lib/sigil';
 import { nutritionSummary, weightChange } from '@/lib/overview';
 import { GROUPS, heat, muscleStats, periodRange, type Period } from '@/lib/stats';
-import { C, F, R, S, useIsDesktop } from '@/lib/theme';
+import { C, F, F as Font, R, S, useIsDesktop } from '@/lib/theme';
 import { useFocusData } from '@/lib/use-focus-data';
 import { choose } from '@/lib/dialog';
 import { haptic } from '@/lib/haptics';
@@ -50,6 +64,7 @@ const PERIODS: { key: Period; label: string }[] = [
 
 export default function ProfileTab() {
   const desktop = useIsDesktop();
+  const compact = useCompactTitle('Profile');
   const [period, setPeriod] = useState<Period>('month');
   const range = periodRange(period);
   const periodName = range.label.toLowerCase().startsWith('this') ? range.label.toLowerCase() : range.label;
@@ -120,7 +135,8 @@ export default function ProfileTab() {
   const empty = data && now?.sets === 0;
 
   return (
-    <Page maxWidth={1000} topInset>
+    <View style={{ flex: 1 }}>
+    <Page maxWidth={1000} topInset onScroll={compact.onScroll}>
       {profile ? (
         <>
           <ProfileHead
@@ -129,78 +145,69 @@ export default function ProfileTab() {
             first={profile.totals.first}
             backupDue={profile.backupDue}
           />
-          <View style={styles.totals}>
-            <Total label="Workouts" value={profile.totals.workouts} big />
-            <Total label="Total volume" value={profile.totals.volume} format={fmtVolume} />
+          <Card style={styles.totals}>
+            <Total label="Workouts" value={profile.totals.workouts} />
+            <View style={styles.totalDivider} />
+            <Total label="Total volume" value={profile.totals.volume} format={fmtVolume} wide />
+            <View style={styles.totalDivider} />
             <Total label="Sets" value={profile.totals.sets} />
-          </View>
-          <View style={styles.shortcuts}>
-            <Shortcut icon="search" label="Exercises" sub={`${profile.exercises} in library`} href="/exercises" />
+          </Card>
+          <RecordsCard {...profile.records} />
+          <ListCard>
+            <Shortcut icon="search" tint="#0A84FF" label="Exercises" sub={String(profile.exercises)} href="/exercises" />
             <Shortcut
               icon="calendar"
+              tint="#FF453A"
               label="Calendar"
-              sub={profile.streak ? `${profile.streak} day streak` : 'Track rest days'}
+              sub={profile.streak ? `${profile.streak} day streak` : 'Rest days'}
               href="/calendar"
             />
             <Shortcut
               icon="body"
+              tint="#30B158"
               label="Measures"
               sub={profile.weight != null ? fmtMeasure(profile.weight, 'kg') : 'Weight & body'}
               href="/measures"
             />
-          </View>
-          <RecordsCard {...profile.records} />
-          <View style={styles.tiles}>
-            <Pressable
-              onPress={() => router.push('/sigils')}
-              accessibilityRole="button"
-              accessibilityLabel="Your sigils"
-              style={({ pressed }) => [styles.tile, pressed && { opacity: 0.85 }]}>
-              {profile.sigil ? (
-                <SigilView sigil={profile.sigil} size={46} />
-              ) : (
-                <Ionicons name="sparkles" size={30} color={C.accent} />
-              )}
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={text.strong}>Sigils</Text>
-                <Text style={text.faint} numberOfLines={1}>
-                  {profile.sigilCount ? `${profile.sigilCount} grown` : 'One per workout'}
-                </Text>
-              </View>
-            </Pressable>
-            <Pressable
-              onPress={() => router.push('/year')}
-              accessibilityRole="button"
-              accessibilityLabel={`Year in Iron ${new Date().getFullYear()}`}
-              style={({ pressed }) => [styles.tile, styles.yearTile, pressed && { opacity: 0.85 }]}>
-              <LinearGradient
-                colors={['#0B3440', '#5B21B6']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFill}
-              />
-              <Ionicons name="play-circle" size={30} color="#fff" />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[text.strong, { color: '#fff' }]}>Year in Iron</Text>
-                <Text style={[text.faint, { color: 'rgba(255,255,255,0.75)' }]} numberOfLines={1}>
-                  Your {new Date().getFullYear()} story
-                </Text>
-              </View>
-            </Pressable>
-          </View>
+            <Shortcut
+              icon="sparkles"
+              tint="#7D5BE6"
+              label="Sigils"
+              sub={profile.sigilCount ? `${profile.sigilCount} grown` : 'One per workout'}
+              href="/sigils"
+              art={profile.sigil ? <SigilView sigil={profile.sigil} size={30} /> : undefined}
+              last
+            />
+          </ListCard>
+          <Pressable
+            onPress={() => router.push('/year')}
+            accessibilityRole="button"
+            accessibilityLabel={`Year in Iron ${new Date().getFullYear()}`}
+            style={({ pressed }) => [styles.yearTile, pressable, pressed && down]}>
+            <LinearGradient
+              colors={['#0B4A5C', '#4C1D95']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+            <Ionicons name="play-circle" size={34} color="#fff" />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[text.h2, { color: '#fff' }]}>Year in Iron</Text>
+              <Text style={[text.faint, { color: 'rgba(255,255,255,0.75)' }]} numberOfLines={1}>
+                Your {new Date().getFullYear()} story
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.7)" />
+          </Pressable>
         </>
       ) : null}
 
       <SectionTitle title="Statistics" />
       <Text style={[text.dim, { marginTop: -S.xs }]}>{`${range.label} compared with ${range.prevLabel}`}</Text>
-      <View style={styles.periods}>
-        {PERIODS.map((p) => (
-          <Chip key={p.key} label={p.label} active={period === p.key} onPress={() => setPeriod(p.key)} />
-        ))}
-      </View>
+      <Segmented options={PERIODS} value={period} onChange={setPeriod} />
 
       {now && before ? (
-        <Animated.View key={period} entering={FadeInDown.duration(300)} style={styles.summary}>
+        <Animated.View key={period} entering={FadeIn.duration(200)} style={styles.summary}>
           <Summary label="Workouts" value={now.workouts} prev={before.workouts} />
           <Summary label="Time" value={data.time} prev={data.prevTime} format={(n) => fmtDurationShort(n)} />
           <Summary label="Volume" value={now.volume} prev={before.volume} format={(n) => fmtVolume(n)} />
@@ -243,7 +250,7 @@ export default function ProfileTab() {
       ) : null}
 
       {data ? (
-        <Animated.View key={`eat-${period}`} entering={FadeInDown.delay(60).duration(300)} style={{ gap: S.sm }}>
+        <Animated.View key={`eat-${period}`} entering={FadeIn.duration(200)} style={{ gap: S.sm }}>
           <SectionTitle
             title="Eating and body"
             right={
@@ -312,6 +319,8 @@ export default function ProfileTab() {
         </Animated.View>
       ) : null}
     </Page>
+    {compact.bar}
+    </View>
   );
 }
 
@@ -374,7 +383,7 @@ function ProfileHead({
         accessibilityRole="button"
         accessibilityLabel={photo ? 'Change profile picture' : 'Add a profile picture'}
         style={({ pressed }) => pressed && { opacity: 0.8, transform: [{ scale: 0.97 }] }}>
-        <Avatar photo={photo} name={name} size={64} />
+        <Avatar photo={photo} name={name} size={72} />
         <View style={styles.cameraBadge}>
           <Ionicons name="camera" size={12} color={C.onAccent} />
         </View>
@@ -415,15 +424,17 @@ function ProfileHead({
         </View>
         <Text style={text.dim}>{since}</Text>
       </View>
-      <Pressable
-        onPress={() => router.push('/settings')}
-        hitSlop={6}
-        accessibilityRole="button"
-        accessibilityLabel={due ? 'Settings (a backup is due)' : 'Settings'}
-        style={({ pressed }) => [styles.cog, pressed && { transform: [{ scale: 0.94 }], opacity: 0.85 }]}>
-        <Ionicons name="settings-outline" size={23} color={C.accent} />
-        {due ? <View style={styles.cogDot} /> : null}
-      </Pressable>
+      <View>
+        <IconButton
+          icon="settings-outline"
+          label={due ? 'Settings (a backup is due)' : 'Settings'}
+          size={23}
+          color={C.accent}
+          filled
+          onPress={() => router.push('/settings')}
+        />
+        {due ? <View style={styles.cogDot} pointerEvents="none" /> : null}
+      </View>
     </View>
   );
 }
@@ -431,17 +442,18 @@ function ProfileHead({
 function Total({
   label,
   value,
-  big,
+  wide,
   format = (n) => Math.round(n).toLocaleString('en-US'),
 }: {
   label: string;
   value: number;
-  big?: boolean;
+  /** More room, for the long volume figure. */
+  wide?: boolean;
   format?: (n: number) => string;
 }) {
   return (
-    <View style={[styles.total, big && styles.totalBig]}>
-      <CountUp value={value} format={format} style={[styles.totalValue, big && { color: C.accent }]} />
+    <View style={[styles.total, wide && { flex: 1.5 }]}>
+      <CountUp value={value} format={format} style={styles.totalValue} />
       <Text style={text.faint} numberOfLines={1}>
         {label}
       </Text>
@@ -466,8 +478,9 @@ function RecordsCard({
       accessibilityLabel={`Personal records, ${count}`}
       style={(s: PressState) => [
         styles.records,
-        s.hovered && { backgroundColor: 'rgba(233,190,88,0.1)' },
-        s.pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] },
+        pressable,
+        s.hovered && { backgroundColor: C.cardHi },
+        s.pressed && down,
       ]}>
       <View style={styles.recordsHead}>
         <View style={styles.recordsIcon}>
@@ -477,7 +490,7 @@ function RecordsCard({
           <Text style={text.strong}>Personal records</Text>
           <Text style={text.faint} numberOfLines={1}>
             {count
-              ? `${plural(count, 'record')} broken · bests for ${plural(exercises, 'exercise')}`
+              ? `${plural(count, 'record')} broken · ${plural(exercises, 'exercise')}`
               : exercises
                 ? `Bests for ${plural(exercises, 'exercise')} · beat one for a record`
                 : 'Your best lifts show up after your first workout'}
@@ -493,34 +506,46 @@ function RecordsCard({
           <Text style={[text.body, { color: C.gold }]} numberOfLines={1}>
             {e.kinds.join(' + ')}
           </Text>
-          <Text style={[text.faint, { minWidth: 62, textAlign: 'right' }]}>{fmtAgo(e.date)}</Text>
         </View>
       ))}
     </Pressable>
   );
 }
 
-function Shortcut({ icon, label, sub, href }: { icon: IconName; label: string; sub: string; href: Href }) {
+function Shortcut({
+  icon,
+  tint,
+  label,
+  sub,
+  href,
+  art,
+  last,
+}: {
+  icon: IconName;
+  /** Color of the icon's little square. */
+  tint: string;
+  label: string;
+  sub: string;
+  href: Href;
+  /** Drawn instead of the icon, e.g. your newest sigil. */
+  art?: ReactNode;
+  last?: boolean;
+}) {
   return (
-    <Pressable
-      onPress={() => router.push(href)}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={(s: PressState) => [
-        styles.shortcut,
-        s.hovered && { borderColor: C.accentLine, backgroundColor: C.cardHi },
-        s.pressed && { opacity: 0.8, transform: [{ scale: 0.97 }] },
-      ]}>
-      <View style={styles.shortcutIcon}>
-        <Ionicons name={icon} size={17} color={C.accent} />
-      </View>
-      <Text style={text.strong} numberOfLines={1}>
+    <ListRow onPress={() => router.push(href)} last={last}>
+      {art ?? (
+        <View style={[styles.shortcutIcon, { backgroundColor: tint }]}>
+          <Ionicons name={icon} size={17} color="#fff" />
+        </View>
+      )}
+      <Text style={[text.body, { flex: 1, fontFamily: Font.medium }]} numberOfLines={1}>
         {label}
       </Text>
       <Text style={text.faint} numberOfLines={1}>
         {sub}
       </Text>
-    </Pressable>
+      <Ionicons name="chevron-forward" size={16} color={C.textFaint} />
+    </ListRow>
   );
 }
 
@@ -552,7 +577,7 @@ function Summary({
       <CountUp value={value} format={suffix ? (n) => format(n) + suffix : format} style={styles.summaryValue} />
       <Text
         style={[styles.delta, { color: diff === 0 || noPrev ? C.textFaint : up && !neutral ? C.good : C.textDim }]}
-        numberOfLines={1}>
+        numberOfLines={2}>
         {noPrev ?? (diff === 0 ? 'Same as before' : `${up ? '▲' : '▼'} ${format(Math.abs(diff))}`)}
       </Text>
     </View>
@@ -560,20 +585,10 @@ function Summary({
 }
 
 const styles = StyleSheet.create({
-  cog: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: C.accentDim,
-    borderWidth: 1,
-    borderColor: C.accentLine,
-  },
   cogDot: {
     position: 'absolute',
-    top: 2,
-    right: 2,
+    top: 0,
+    right: 0,
     width: 11,
     height: 11,
     borderRadius: 6,
@@ -588,40 +603,32 @@ const styles = StyleSheet.create({
     marginTop: S.xs,
     marginBottom: S.sm,
   },
-  tiles: { flexDirection: 'row', gap: S.sm, marginTop: S.sm },
-  tile: {
-    flex: 1,
+  yearTile: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: S.md,
-    padding: S.md,
-    minHeight: 72,
+    padding: S.lg,
+    minHeight: 76,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: C.card,
     overflow: 'hidden',
   },
-  yearTile: { borderColor: 'transparent' },
   records: {
     gap: S.sm,
-    marginTop: S.sm,
     padding: S.md,
+    paddingHorizontal: S.lg,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: 'rgba(233,190,88,0.4)',
-    backgroundColor: 'rgba(233,190,88,0.06)',
+    backgroundColor: C.card,
   },
   recordsHead: { flexDirection: 'row', alignItems: 'center', gap: S.md },
   recordsIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: R.md,
+    width: 32,
+    height: 32,
+    borderRadius: R.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(233,190,88,0.14)',
+    backgroundColor: C.cardHi,
   },
-  recordLine: { flexDirection: 'row', alignItems: 'center', gap: S.sm, paddingLeft: 46 },
+  recordLine: { flexDirection: 'row', alignItems: 'center', gap: S.sm, paddingLeft: 44 },
   cameraBadge: {
     position: 'absolute',
     right: -2,
@@ -657,17 +664,9 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     outlineStyle: 'none',
   } as never,
-  totals: { flexDirection: 'row', gap: S.sm },
-  total: {
-    flex: 1,
-    gap: 2,
-    padding: S.md,
-    borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: C.card,
-  },
-  totalBig: { borderColor: C.accentLine, backgroundColor: C.accentDim },
+  totals: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: S.sm, paddingVertical: S.md },
+  totalDivider: { width: StyleSheet.hairlineWidth, height: 32, backgroundColor: C.sep },
+  total: { flex: 1, gap: 2, alignItems: 'center' },
   totalValue: {
     color: C.text,
     fontFamily: F.display,
@@ -675,27 +674,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
     fontVariant: ['tabular-nums'],
   },
-  shortcuts: { flexDirection: 'row', gap: S.sm, marginTop: S.xs },
-  shortcut: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-    padding: S.md,
-    borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: C.card,
-  },
-  shortcutIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    backgroundColor: C.accentDim,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-  periods: { flexDirection: 'row', gap: 6, marginBottom: S.xs },
+  shortcutIcon: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   summary: { flexDirection: 'row', flexWrap: 'wrap', gap: S.sm },
   summaryCard: {
     flexGrow: 1,
@@ -704,8 +683,6 @@ const styles = StyleSheet.create({
     gap: 3,
     padding: S.md,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: C.border,
     backgroundColor: C.card,
   },
   summaryValue: {
@@ -715,7 +692,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
     fontVariant: ['tabular-nums'],
   },
-  delta: { fontFamily: F.medium, fontSize: 11 },
+  delta: { fontFamily: F.medium, fontSize: 12 },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: S.lg },
   column: { flex: 1, minWidth: 0 },
   chartCard: { paddingVertical: S.lg, alignItems: 'stretch' },

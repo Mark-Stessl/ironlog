@@ -7,7 +7,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 
 import { FoodRow } from '@/components/food-row';
 import { SavedMealRow } from '@/components/saved-meal-row';
-import { Chip, Empty, text } from '@/components/ui';
+import { Chip, Empty, ListCard, text } from '@/components/ui';
 import { dayKey } from '@/lib/calendar';
 import { confirm } from '@/lib/dialog';
 import {
@@ -160,11 +160,19 @@ export default function AddFoodScreen() {
 
   const list = (title: string, list: FoodItem[]) =>
     list.length ? (
-      <View style={{ gap: 2 }}>
+      <View style={styles.group}>
         <Text style={[text.label, styles.listTitle]}>{title}</Text>
-        {list.map((f) => (
-          <FoodRow key={f.ref} item={f} onPress={() => open(f.ref)} onQuickAdd={() => quickAdd(f)} />
-        ))}
+        <ListCard>
+          {list.map((f, i) => (
+            <FoodRow
+              key={f.ref}
+              item={f}
+              last={i === list.length - 1}
+              onPress={() => open(f.ref)}
+              onQuickAdd={() => quickAdd(f)}
+            />
+          ))}
+        </ListCard>
       </View>
     ) : null;
 
@@ -232,15 +240,20 @@ export default function AddFoodScreen() {
             ) : null}
 
             {showOnline ? (
-              <View style={{ gap: 2, marginTop: S.md }}>
+              <View style={styles.group}>
                 <Text style={[text.label, styles.listTitle]}>Open Food Facts</Text>
                 {online.items.length ? (
-                  online.items.map((p) => (
+                  <ListCard>
+                  {online.items.map((p, i) => (
                     <Pressable
                       key={p.barcode}
                       onPress={() => pickOnline(p)}
                       accessibilityRole="button"
-                      style={({ pressed }) => [styles.offRow, pressed && { backgroundColor: C.cardHi }]}>
+                      style={({ pressed }) => [
+                        styles.offRow,
+                        i < online.items.length - 1 && styles.line,
+                        pressed && { backgroundColor: C.cardHi },
+                      ]}>
                       <View style={styles.offIcon}>
                         <Ionicons name="barcode-outline" size={15} color={C.textDim} />
                       </View>
@@ -254,7 +267,8 @@ export default function AddFoodScreen() {
                       </View>
                       <Ionicons name="chevron-forward" size={16} color={C.textFaint} />
                     </Pressable>
-                  ))
+                  ))}
+                  </ListCard>
                 ) : error ? null : (
                   <Text style={[text.faint, { padding: S.sm }]}>No products found.</Text>
                 )}
@@ -285,17 +299,20 @@ export default function AddFoodScreen() {
         ) : (
           <>
             {data?.meals.length && (filter === 'all' || filter === 'favorites') ? (
-              <View style={{ gap: 2 }}>
+              <View style={styles.group}>
                 <Text style={[text.label, styles.listTitle]}>Your meals · one tap adds everything</Text>
-                {data.meals.map((m) => (
+                <ListCard>
+                {data.meals.map((m, i) => (
                   <SavedMealRow
                     key={m.id}
+                    last={i === data.meals.length - 1}
                     meal={m}
                     thumbs={data.thumbs}
                     onAdd={() => addSaved(m.id)}
                     onDelete={() => forgetSaved(m.id, m.name)}
                   />
                 ))}
+                </ListCard>
               </View>
             ) : null}
             {list('Favourites', favorites)}
@@ -352,16 +369,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: S.sm,
     paddingHorizontal: S.md,
-    height: 40,
+    height: 44,
     borderRadius: R.md,
     backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.border,
   },
-  searchInput: { flex: 1, color: C.text, fontSize: 14, fontFamily: F.regular, paddingVertical: 0, minWidth: 0 },
+  searchInput: { flex: 1, color: C.text, fontSize: 16, fontFamily: F.regular, paddingVertical: 0, minWidth: 0 },
   scan: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: R.md,
     backgroundColor: C.accent,
     alignItems: 'center',
@@ -369,23 +384,23 @@ const styles = StyleSheet.create({
   },
   chips: { gap: 6, paddingVertical: S.sm, alignItems: 'center' },
   divider: { width: 1, height: 16, backgroundColor: C.border, marginHorizontal: 4 },
-  list: { paddingHorizontal: S.sm, paddingBottom: 40, gap: S.md },
-  listTitle: { paddingHorizontal: S.sm, paddingTop: S.sm, paddingBottom: 4 },
+  group: { gap: 6 },
+  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.sep },
+  list: { paddingHorizontal: S.lg, paddingBottom: 40, gap: S.md },
+  listTitle: { paddingHorizontal: S.xs, paddingTop: S.xs },
   offRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: S.md,
+    minHeight: 56,
     paddingVertical: 8,
-    paddingHorizontal: S.sm,
-    borderRadius: R.md,
+    paddingHorizontal: S.md,
   },
   offIcon: {
-    width: 34,
-    height: 34,
+    width: 36,
+    height: 36,
     borderRadius: 10,
-    borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: C.card,
+    backgroundColor: C.cardHi,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -394,24 +409,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: S.md,
-    marginHorizontal: S.sm,
     padding: S.md,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: C.accentLine,
     backgroundColor: C.accentDim,
   },
   onlineLabel: { color: C.text, fontFamily: F.semi, fontSize: 13 },
   error: { color: C.gold, fontFamily: F.medium, fontSize: 12, paddingHorizontal: S.sm },
-  create: { flexDirection: 'row', gap: S.sm, marginHorizontal: S.sm, marginTop: S.md },
-  createButton: {
-    flex: 1,
-    gap: 3,
-    padding: S.md,
-    borderRadius: R.lg,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: C.borderHi,
-  },
+  create: { flexDirection: 'row', gap: S.sm, marginTop: S.xs },
+  createButton: { flex: 1, gap: 3, padding: S.md, borderRadius: R.lg, backgroundColor: C.card },
   createLabel: { color: C.text, fontFamily: F.semi, fontSize: 13, marginTop: 4 },
 });

@@ -6,7 +6,7 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 import { FoodThumb } from '@/components/food-thumb';
 import type { IconName } from '@/components/ui';
 import type { FoodItem } from '@/lib/foods';
-import { C, F, R, S } from '@/lib/theme';
+import { C, F, S } from '@/lib/theme';
 
 type PressState = PressableStateCallbackType & { hovered?: boolean };
 
@@ -33,27 +33,32 @@ export function FoodRow({
   item,
   onPress,
   onQuickAdd,
+  last,
 }: {
   item: FoodItem;
   onPress: () => void;
   onQuickAdd?: () => Promise<void> | void;
+  /** Last row of its card: no line under it. */
+  last?: boolean;
 }) {
   const [added, setAdded] = useState(0);
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={(s: PressState) => [styles.row, (s.hovered || s.pressed) && { backgroundColor: C.cardHi }]}>
-      <FoodThumb item={item} size={44} radius={11} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.name} numberOfLines={1}>
-          {item.name}
-        </Text>
-        <Text style={styles.sub} numberOfLines={1}>
-          {item.recipe ? `${item.source === 'my-recipe' ? 'My recipe' : 'Recipe'} · ` : ''}
-          {servingLine(item)}
-        </Text>
-      </View>
+    <View style={[styles.row, !last && styles.line]}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        style={(s: PressState) => [styles.main, (s.hovered || s.pressed) && { opacity: 0.7 }]}>
+        <FoodThumb item={item} size={44} radius={11} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.name} numberOfLines={1}>
+            {item.name}
+          </Text>
+          <Text style={styles.sub} numberOfLines={1}>
+            {item.recipe ? `${item.source === 'my-recipe' ? 'My recipe' : 'Recipe'} · ` : ''}
+            {servingLine(item)}
+          </Text>
+        </View>
+      </Pressable>
       {onQuickAdd ? (
         <Pressable
           onPress={async () => {
@@ -73,7 +78,7 @@ export function FoodRow({
           )}
         </Pressable>
       ) : null}
-    </Pressable>
+    </View>
   );
 }
 
@@ -82,21 +87,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: S.md,
-    paddingVertical: 8,
-    paddingHorizontal: S.sm,
-    borderRadius: R.md,
+    minHeight: 60,
+    paddingHorizontal: S.md,
   },
-  name: { color: C.text, fontFamily: F.medium, fontSize: 14 },
+  main: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: 8 },
+  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.sep },
+  name: { color: C.text, fontFamily: F.medium, fontSize: 15 },
   sub: { color: C.textFaint, fontFamily: F.regular, fontSize: 12, marginTop: 1 },
   quick: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.accentLine,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: C.accentDim,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quickDone: { backgroundColor: C.accent, borderColor: C.accent },
+  quickDone: { backgroundColor: C.accent },
 });

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ExerciseImage } from '@/components/exercise-image';
-import { Card, Chip, Empty, ListCard, ListRow, Page, PageHeader, SectionTitle, text } from '@/components/ui';
+import { Card, Empty, ListCard, ListRow, Page, PageHeader, SectionTitle, Segmented, text } from '@/components/ui';
 import { recordRows } from '@/lib/db';
 import { fmtAgo, fmtCardio, fmtVolume, fmtWeight, plural } from '@/lib/format';
 import { recordBook, type ExerciseBest, type RecordEvent } from '@/lib/records';
@@ -79,11 +79,7 @@ export default function RecordsScreen() {
           )}
 
           <SectionTitle title="Best per exercise" />
-          <View style={styles.sorts}>
-            {SORTS.map((s) => (
-              <Chip key={s.key} label={s.label} active={sort === s.key} onPress={() => setSort(s.key)} />
-            ))}
-          </View>
+          <Segmented options={SORTS} value={sort} onChange={setSort} />
           <ListCard>
             {sorted.map((b, i) => (
               <BestRow key={b.exercise_id} b={b} last={i === sorted.length - 1} />
@@ -169,9 +165,8 @@ const openExercise = (id: number) => router.push({ pathname: '/exercise/[id]', p
 const styles = StyleSheet.create({
   stats: { flexDirection: 'row', gap: S.sm },
   stat: { flex: 1, gap: 2, padding: S.md },
-  statGold: { borderColor: 'rgba(233,190,88,0.45)', backgroundColor: 'rgba(233,190,88,0.07)' },
+  statGold: {},
   statValue: { color: C.text, fontFamily: F.display, fontSize: 24 },
-  sorts: { flexDirection: 'row', gap: S.sm, marginBottom: S.xs },
   trophy: {
     width: 28,
     height: 28,

@@ -97,7 +97,7 @@ function GoalsForm({ initial, weight }: { initial: GoalSettings; weight: number 
       </Text>
 
       <Animated.View entering={FadeIn} style={styles.result}>
-        <View style={{ flex: 1 }}>
+        <View style={{ width: '100%' }}>
           <Text style={styles.big}>{goals.kcal.toLocaleString('en-US')}</Text>
           <Text style={text.faint}>kcal per day</Text>
         </View>
@@ -268,19 +268,17 @@ const styles = StyleSheet.create({
     gap: S.sm,
     padding: S.md,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: C.border,
     backgroundColor: C.card,
   },
   result: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: S.sm,
+    justifyContent: 'space-between',
+    gap: S.md,
     padding: S.lg,
     borderRadius: R.lg,
-    borderWidth: 1,
-    borderColor: C.accentLine,
-    backgroundColor: C.accentDim,
+    backgroundColor: C.card,
     marginTop: S.sm,
   },
   big: { color: C.text, fontFamily: F.display, fontSize: 30, letterSpacing: -0.8 },
@@ -296,13 +294,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 40,
+    height: 44,
     paddingHorizontal: S.md,
     borderRadius: R.md,
-    borderWidth: 1,
-    borderColor: C.borderHi,
-    backgroundColor: C.bg,
+    backgroundColor: C.cardHi,
   },
-  fieldInput: { flex: 1, minWidth: 0, color: C.text, fontFamily: F.semi, fontSize: 15, paddingVertical: 0 },
+  fieldInput: { flex: 1, minWidth: 0, color: C.text, fontFamily: F.semi, fontSize: 16, paddingVertical: 0 },
   customGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: S.md },
 });

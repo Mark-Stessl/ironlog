@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
   Platform,
   Pressable,
@@ -7,11 +7,14 @@ import {
   StyleSheet,
   Text,
   View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   type PressableStateCallbackType,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
 
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glow } from '@/components/glow';
@@ -22,28 +25,43 @@ export type IconName = ComponentProps<typeof Ionicons>['name'];
 /** Pressable state incl. mouse hover (react-native-web reports `hovered`). */
 type PressState = PressableStateCallbackType & { hovered?: boolean };
 
+// ── Motion ──────────────────────────────────────────────────────────────
+
+/**
+ * Web: lets a pressed button ease down and back instead of jumping. Put it in the
+ * style of anything you press. (The phone app's pressables stay instant.)
+ */
+export const pressable = (
+  Platform.OS === 'web'
+    ? {
+        transitionProperty: 'transform, opacity, background-color',
+        transitionDuration: '160ms',
+        transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)',
+      }
+    : null
+) as ViewStyle | null;
+
+/** The look of something being held down. */
+export const down: ViewStyle = { transform: [{ scale: 0.97 }], opacity: 0.85 };
+
 // ── Text ────────────────────────────────────────────────────────────────
 
 export const text = StyleSheet.create({
-  title: { color: C.text, fontFamily: F.display, fontSize: 24, letterSpacing: -0.6 },
-  h2: { color: C.text, fontFamily: F.displaySemi, fontSize: 16, letterSpacing: -0.2 },
-  body: { color: C.text, fontFamily: F.regular, fontSize: 14, lineHeight: 20 },
-  strong: { color: C.text, fontFamily: F.semi, fontSize: 14 },
-  dim: { color: C.textDim, fontFamily: F.regular, fontSize: 13 },
-  faint: { color: C.textFaint, fontFamily: F.regular, fontSize: 12 },
-  label: {
-    color: C.textFaint,
-    fontFamily: F.semi,
-    fontSize: 11,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  num: { color: C.text, fontFamily: F.displaySemi, fontSize: 16, fontVariant: ['tabular-nums'] },
+  largeTitle: { color: C.text, fontFamily: F.display, fontSize: 34, letterSpacing: -0.9, lineHeight: 41 },
+  title: { color: C.text, fontFamily: F.display, fontSize: 24, letterSpacing: -0.5 },
+  headline: { color: C.text, fontFamily: F.display, fontSize: 20, letterSpacing: -0.4 },
+  h2: { color: C.text, fontFamily: F.displaySemi, fontSize: 17, letterSpacing: -0.3 },
+  body: { color: C.text, fontFamily: F.regular, fontSize: 15, lineHeight: 21 },
+  strong: { color: C.text, fontFamily: F.semi, fontSize: 15, letterSpacing: -0.1 },
+  dim: { color: C.textDim, fontFamily: F.regular, fontSize: 14 },
+  faint: { color: C.textFaint, fontFamily: F.regular, fontSize: 13 },
+  label: { color: C.textFaint, fontFamily: F.semi, fontSize: 13 },
+  num: { color: C.text, fontFamily: F.displaySemi, fontSize: 17, fontVariant: ['tabular-nums'] },
 });
 
 // ── Layout ──────────────────────────────────────────────────────────────
 
-/** Scrollable page with Nightshelf-like padding; wider on desktop. */
+/** Scrollable page with even padding; wider on desktop. */
 export function Page({
   children,
   maxWidth = 760,
@@ -51,15 +69,17 @@ export function Page({
   topInset = false,
   glow,
   contentStyle,
+  onScroll,
 }: {
   children: ReactNode;
   maxWidth?: number;
   scroll?: boolean;
   /** Pad for the status bar (pages without a navigation header). */
   topInset?: boolean;
-  /** Soft light at the top of the page (default: on for pages without a header). */
+  /** Soft light at the top of the page. */
   glow?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
+  onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }) {
   const desktop = useIsDesktop();
   const insets = useSafeAreaInsets(); // tab pages have no header, so keep clear of the status bar
@@ -77,9 +97,9 @@ export function Page({
   );
   return (
     <View style={{ flex: 1 }}>
-      {(glow ?? topInset) ? <Glow /> : null}
+      {glow ? <Glow /> : null}
       {scroll ? (
-        <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
+        <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={32}>
           {inner}
         </ScrollView>
       ) : (
@@ -89,14 +109,53 @@ export function Page({
   );
 }
 
-export function PageHeader({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
+/**
+ * For pages with a large title: once it has scrolled away, a small title bar
+ * fades in at the top, as in iPhone apps. Put `bar` next to the scroll view and
+ * give the scroll view `onScroll`.
+ */
+export function useCompactTitle(title: string) {
+  const insets = useSafeAreaInsets();
+  const desktop = useIsDesktop();
+  const shown = useSharedValue(0);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const next = e.nativeEvent.contentOffset.y > 56 ? 1 : 0;
+    if (shown.value !== next) shown.value = next;
+  };
+  const style = useAnimatedStyle(() => ({ opacity: withTiming(shown.value, { duration: 180 }) }));
+  const bar = desktop ? null : (
+    <Animated.View
+      pointerEvents="none"
+      aria-hidden
+      style={[styles.compactBar, { paddingTop: insets.top, height: 44 + insets.top }, style]}>
+      <Text style={styles.compactTitle} numberOfLines={1}>
+        {title}
+      </Text>
+    </Animated.View>
+  );
+  return { onScroll, bar };
+}
+
+export function PageHeader({
+  title,
+  sub,
+  eyebrow,
+  right,
+}: {
+  title: string;
+  sub?: string;
+  /** Small line above the title, e.g. today's date. */
+  eyebrow?: string;
+  right?: ReactNode;
+}) {
   return (
     <View style={styles.pageHead}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={text.title} numberOfLines={1}>
+        {eyebrow ? <Text style={text.label}>{eyebrow}</Text> : null}
+        <Text style={text.largeTitle} numberOfLines={1} accessibilityRole="header">
           {title}
         </Text>
-        {sub ? <Text style={[text.dim, { marginTop: 2 }]}>{sub}</Text> : null}
+        {sub ? <Text style={text.dim}>{sub}</Text> : null}
       </View>
       {right}
     </View>
@@ -106,7 +165,9 @@ export function PageHeader({ title, sub, right }: { title: string; sub?: string;
 export function SectionTitle({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <View style={styles.sectionHead}>
-      <Text style={text.label}>{title}</Text>
+      <Text style={text.headline} accessibilityRole="header">
+        {title}
+      </Text>
       {right}
     </View>
   );
@@ -144,6 +205,7 @@ export function ListRow({
       disabled={!onPress && !onLongPress}
       style={(s: PressState) => [
         styles.listRow,
+        pressable,
         !last && styles.listRowLine,
         (s.hovered || s.pressed) && onPress ? { backgroundColor: C.cardHi } : null,
         active && { backgroundColor: C.accentDim },
@@ -167,30 +229,32 @@ export function Button({
   label: string;
   onPress: () => void;
   icon?: IconName;
-  kind?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  kind?: 'primary' | 'secondary' | 'tinted' | 'ghost' | 'danger';
   style?: StyleProp<ViewStyle>;
   small?: boolean;
 }) {
-  const fg = kind === 'primary' ? C.onAccent : kind === 'danger' ? C.danger : kind === 'ghost' ? C.textDim : C.text;
+  const fg =
+    kind === 'primary' ? C.onAccent : kind === 'danger' ? C.danger : kind === 'secondary' ? C.text : C.accent;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      hitSlop={small ? 6 : 0}
       style={(s: PressState) => [
         styles.button,
+        pressable,
         small && styles.buttonSmall,
-        kind === 'primary' && { backgroundColor: C.accent, borderColor: C.accent },
-        kind === 'secondary' && { backgroundColor: C.card, borderColor: C.borderHi },
-        (kind === 'ghost' || kind === 'danger') && { backgroundColor: 'transparent', borderColor: 'transparent' },
-        s.hovered && kind === 'secondary' && { borderColor: C.accentLine, backgroundColor: C.cardHi },
-        s.hovered && kind === 'ghost' && { backgroundColor: C.card },
-        s.hovered && kind === 'danger' && { backgroundColor: 'rgba(248,113,113,0.08)' },
-        s.hovered && kind === 'primary' && { opacity: 0.9 },
-        s.pressed && { opacity: 0.7, transform: [{ scale: 0.98 }] },
+        kind === 'primary' && { backgroundColor: C.accent },
+        kind === 'secondary' && { backgroundColor: C.cardHi },
+        kind === 'tinted' && { backgroundColor: C.accentDim },
+        s.hovered && { opacity: 0.9 },
+        s.pressed && down,
         style,
       ]}>
-      {icon ? <Ionicons name={icon} size={small ? 14 : 16} color={fg} /> : null}
-      <Text style={[styles.buttonLabel, small && { fontSize: 12 }, { color: fg }]}>{label}</Text>
+      {icon ? <Ionicons name={icon} size={small ? 15 : 18} color={fg} /> : null}
+      <Text style={[styles.buttonLabel, small && { fontSize: 14 }, { color: fg }]} numberOfLines={1}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -201,24 +265,30 @@ export function IconButton({
   onPress,
   color = C.textDim,
   size = 18,
+  filled,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   color?: string;
   size?: number;
+  /** On a round grey background. */
+  filled?: boolean;
 }) {
   return (
     <Pressable
       onPress={onPress}
-      hitSlop={8}
+      hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={label}
       style={(s: PressState) => [
         styles.iconButton,
+        pressable,
         // Bigger icons get a bigger button so the tap area grows with them.
-        size > 20 && { width: size + 18, height: size + 18, borderRadius: R.md },
+        size > 20 && { width: size + 20, height: size + 20, borderRadius: (size + 20) / 2 },
+        filled && { backgroundColor: C.card },
         (s.hovered || s.pressed) && { backgroundColor: C.cardHi },
+        s.pressed && down,
       ]}>
       <Ionicons name={icon} size={size} color={color} />
     </Pressable>
@@ -229,24 +299,65 @@ export function Chip({ label, active, onPress }: { label: string; active: boolea
   return (
     <Pressable
       onPress={onPress}
+      hitSlop={4}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       style={(s: PressState) => [
         styles.chip,
-        s.hovered && !active && { borderColor: C.borderHi },
-        active && { backgroundColor: C.accentDim, borderColor: C.accentLine },
+        pressable,
+        active && { backgroundColor: C.accent },
+        s.pressed && down,
       ]}>
-      <Text style={[styles.chipLabel, active && { color: C.text }]}>{label}</Text>
+      <Text style={[styles.chipLabel, active && { color: C.onAccent, fontFamily: F.semi }]}>{label}</Text>
     </Pressable>
+  );
+}
+
+/** iPhone-style switch between a few views; the highlight slides to the chosen one. */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { key: T; label: string }[];
+  value: T;
+  onChange: (key: T) => void;
+}) {
+  const [width, setWidth] = useState(0);
+  const index = Math.max(0, options.findIndex((o) => o.key === value));
+  const slot = width / options.length;
+  const thumb = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: withTiming(index * slot, { duration: 240, easing: Easing.bezier(0.23, 1, 0.32, 1) }) },
+    ],
+  }));
+  return (
+    <View style={styles.segmented} accessibilityRole="tablist">
+      <View style={styles.segmentedInner} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        {width ? <Animated.View style={[styles.thumb, { width: slot }, thumb]} /> : null}
+        {options.map((o) => (
+          <Pressable
+            key={o.key}
+            onPress={() => onChange(o.key)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: o.key === value }}
+            style={styles.segment}>
+            <Text style={[styles.segmentText, o.key === value && { color: C.text, fontFamily: F.semi }]}>
+              {o.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
   );
 }
 
 export function Empty({ icon, title, hint }: { icon: IconName; title: string; hint?: string }) {
   return (
     <View style={styles.empty}>
-      <Ionicons name={icon} size={22} color={C.textFaint} />
-      <Text style={[text.strong, { color: C.textDim, textAlign: 'center' }]}>{title}</Text>
-      {hint ? <Text style={[text.faint, { textAlign: 'center' }]}>{hint}</Text> : null}
+      <Ionicons name={icon} size={34} color={C.textFaint} />
+      <Text style={[text.h2, { textAlign: 'center' }]}>{title}</Text>
+      {hint ? <Text style={[text.dim, { textAlign: 'center', color: C.textFaint }]}>{hint}</Text> : null}
     </View>
   );
 }
@@ -272,11 +383,12 @@ export function HeaderButton({
         opacity: pressed ? 0.6 : 1,
         flexDirection: 'row',
         alignItems: 'center',
+        minHeight: 36,
         paddingHorizontal: 4,
         marginRight: Platform.OS === 'web' ? 12 : 0,
       })}>
-      {icon ? <Ionicons name={icon} size={20} color={color} /> : null}
-      {label && !icon ? <Text style={{ color, fontSize: 14, fontFamily: F.semi }}>{label}</Text> : null}
+      {icon ? <Ionicons name={icon} size={22} color={color} /> : null}
+      {label && !icon ? <Text style={{ color, fontSize: 17, fontFamily: F.semi }}>{label}</Text> : null}
     </Pressable>
   );
 }
@@ -292,51 +404,69 @@ export function Stat({ label, value, children }: { label: string; value?: string
 }
 
 const styles = StyleSheet.create({
-  pageHead: { flexDirection: 'row', alignItems: 'flex-end', gap: S.md, marginBottom: S.sm },
+  compactBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(18,18,20,0.96)',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: C.sep,
+  },
+  compactTitle: { color: C.text, fontFamily: F.semi, fontSize: 17 },
+  pageHead: { flexDirection: 'row', alignItems: 'flex-end', gap: S.sm, marginBottom: S.xs },
   sectionHead: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: S.lg,
-    minHeight: 28,
+    marginTop: S.md,
+    minHeight: 32,
   },
-  card: {
-    backgroundColor: C.card,
-    borderRadius: R.lg,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: C.border,
-  },
+  // The invisible border lets a card light up (held, selected) without moving.
+  card: { backgroundColor: C.card, borderRadius: R.lg, padding: S.lg, borderWidth: 1, borderColor: 'transparent' },
   listCard: {
     backgroundColor: C.card,
     borderRadius: R.lg,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: 'transparent',
     overflow: 'hidden',
   },
-  listRow: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: 10, paddingHorizontal: S.md },
-  listRowLine: { borderBottomWidth: 1, borderBottomColor: C.border },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: S.md,
+    minHeight: 52,
+    paddingVertical: S.md,
+    paddingHorizontal: S.lg,
+  },
+  listRowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.sep },
   button: {
-    height: 36,
-    borderRadius: R.md,
-    borderWidth: 1,
-    paddingHorizontal: 14,
+    height: 48,
+    borderRadius: 14,
+    paddingHorizontal: S.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 7,
   },
-  buttonSmall: { height: 30, paddingHorizontal: 10, borderRadius: R.sm },
-  buttonLabel: { fontSize: 13, fontFamily: F.medium },
-  iconButton: { width: 30, height: 30, borderRadius: R.sm, alignItems: 'center', justifyContent: 'center' },
+  buttonSmall: { height: 34, paddingHorizontal: 14, borderRadius: 17 },
+  buttonLabel: { fontSize: 16, fontFamily: F.semi, letterSpacing: -0.2 },
+  iconButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   chip: {
-    paddingHorizontal: 12,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: C.border,
+    paddingHorizontal: 14,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: C.cardHi,
     justifyContent: 'center',
   },
-  chipLabel: { color: C.textDim, fontSize: 12, fontFamily: F.medium },
-  empty: { alignItems: 'center', paddingVertical: S.xl, paddingHorizontal: S.xl, gap: 6 },
+  chipLabel: { color: C.text, fontSize: 13, fontFamily: F.medium },
+  segmented: { padding: 2, borderRadius: 10, backgroundColor: 'rgba(118,118,128,0.24)' },
+  segmentedInner: { flexDirection: 'row' },
+  thumb: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRadius: 8, backgroundColor: '#636366' },
+  segment: { flex: 1, height: 34, alignItems: 'center', justifyContent: 'center' },
+  segmentText: { color: C.textDim, fontFamily: F.medium, fontSize: 13 },
+  empty: { alignItems: 'center', paddingVertical: S.xxl, paddingHorizontal: S.xl, gap: S.sm },
 });

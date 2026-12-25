@@ -20,7 +20,7 @@ export function Avatar({ photo, name, size }: { photo: string; name: string; siz
   const initial = (name.trim()[0] ?? '').toUpperCase();
   return (
     <LinearGradient
-      colors={['#22D3EE', '#0E7490']}
+      colors={['#5CD6EE', '#1F7F95']}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={[round, styles.box]}>

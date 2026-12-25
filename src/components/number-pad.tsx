@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: C.cardHi,
   },
-  keyMuted: { backgroundColor: C.bg, borderWidth: 1, borderColor: C.border },
+  keyMuted: { backgroundColor: 'transparent' },
   keyAccent: { backgroundColor: C.accent, height: undefined },
   keyText: { color: C.text, fontFamily: F.displaySemi, fontSize: 22 },
 });

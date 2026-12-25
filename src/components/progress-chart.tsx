@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type PressableStateCallbackType } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import Svg, { Line, Path } from 'react-native-svg';
 
-import { text } from '@/components/ui';
+import { Segmented, text } from '@/components/ui';
 import { fmtDurationShort, fmtVolume } from '@/lib/format';
 import type { WeekTotal } from '@/lib/stats';
-import { C, F, R, S } from '@/lib/theme';
+import { C, F, S } from '@/lib/theme';
 
 export type Metric = 'volume' | 'sets' | 'time';
 
@@ -57,22 +57,7 @@ export function ProgressChart({ weeks }: { weeks: WeekTotal[] }) {
 
   return (
     <View style={{ gap: S.md }}>
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {METRICS.map((m) => (
-          <Pressable
-            key={m.key}
-            onPress={() => setMetric(m.key)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: metric === m.key }}
-            style={(s: PressableStateCallbackType & { hovered?: boolean }) => [
-              styles.tab,
-              metric === m.key && styles.tabOn,
-              s.hovered && metric !== m.key && { backgroundColor: C.cardHi },
-            ]}>
-            <Text style={[styles.tabText, metric === m.key && styles.tabTextOn]}>{m.label}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <Segmented options={METRICS} value={metric} onChange={setMetric} />
 
       {cur ? (
         <Animated.View key={`${metric}-${sel}`} entering={FadeIn.duration(180)}>
@@ -163,20 +148,7 @@ export function ProgressChart({ weeks }: { weeks: WeekTotal[] }) {
 }
 
 const styles = StyleSheet.create({
-  tabs: {
-    flexDirection: 'row',
-    padding: 3,
-    gap: 3,
-    borderRadius: R.md,
-    backgroundColor: C.bg,
-    borderWidth: 1,
-    borderColor: C.border,
-  },
-  tab: { flex: 1, height: 34, borderRadius: R.sm, alignItems: 'center', justifyContent: 'center' },
-  tabOn: { backgroundColor: C.accentDim, borderWidth: 1, borderColor: C.accentLine },
-  tabText: { color: C.textDim, fontFamily: F.semi, fontSize: 13 },
-  tabTextOn: { color: C.text },
-  big: { color: C.text, fontFamily: F.display, fontSize: 28, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
+  big: { color: C.text, fontFamily: F.display, fontSize: 34, letterSpacing: -1, fontVariant: ['tabular-nums'] },
   delta: { fontFamily: F.medium, fontSize: 12 },
   axis: {
     position: 'absolute',

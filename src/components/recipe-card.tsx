@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: C.card,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: 'transparent',
   },
   photoWrap: { width: '100%', aspectRatio: 4 / 3, backgroundColor: C.cardHi },
   photo: { width: '100%', height: '100%' },

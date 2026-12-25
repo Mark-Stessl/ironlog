@@ -20,15 +20,15 @@ function Glass({ fill }: { fill: number }) {
           <Path d={GLASS} />
         </ClipPath>
         <LinearGradient id="water" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#5EE3F7" stopOpacity={0.95} />
-          <Stop offset="1" stopColor="#0E7490" stopOpacity={0.95} />
+          <Stop offset="0" stopColor="#8FD8FF" stopOpacity={0.95} />
+          <Stop offset="1" stopColor="#2F86D6" stopOpacity={0.95} />
         </LinearGradient>
       </Defs>
       <Rect x={0} y={top} width={64} height={102} fill="url(#water)" clipPath="url(#glass)" />
       {level > 0.02 ? (
         <Path
           d={`M0 ${top} Q16 ${top - 3} 32 ${top} T64 ${top} V${top + 3} H0 Z`}
-          fill="#A5F3FC"
+          fill="#CDEBFF"
           opacity={0.5}
           clipPath="url(#glass)"
         />
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
   },
   glasses: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   pip: { width: 14, height: 6, borderRadius: 3, backgroundColor: C.cardHi },
-  pipOn: { backgroundColor: C.accent },
+  pipOn: { backgroundColor: C.water },
   buttons: { flexDirection: 'row', gap: S.sm },
   add: {
     flex: 1,
@@ -124,11 +124,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    height: 36,
+    height: 40,
     borderRadius: R.md,
-    borderWidth: 1,
-    borderColor: C.accentLine,
     backgroundColor: C.accentDim,
   },
-  addLabel: { color: C.text, fontFamily: F.semi, fontSize: 13 },
+  addLabel: { color: C.accent, fontFamily: F.semi, fontSize: 14 },
 });

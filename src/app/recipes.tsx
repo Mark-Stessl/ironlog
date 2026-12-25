@@ -8,7 +8,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { perServing, RecipeCard } from '@/components/recipe-card';
 import { SavedMealRow } from '@/components/saved-meal-row';
-import { Chip, Empty, Page, SectionTitle, text } from '@/components/ui';
+import { Button, Chip, Empty, ListCard, Page, PageHeader, SectionTitle, text } from '@/components/ui';
 import { dayKey } from '@/lib/calendar';
 import { confirm } from '@/lib/dialog';
 import { allFoodItems, deleteSavedMeal, favoriteRefs, logSavedMeal, savedMeals, thumbsFor } from '@/lib/food-db';
@@ -81,21 +81,16 @@ export default function RecipesScreen() {
   return (
     <Page maxWidth={1100}>
       <Stack.Screen options={{ title: '' }} />
-      <View style={styles.head}>
-        <View style={{ flex: 1 }}>
-          <Text style={text.title}>Recipes</Text>
-          <Text style={text.dim}>
-            {data ? `${data.items.filter((f) => f.recipe).length} recipes · tap one for ingredients and steps` : ' '}
-          </Text>
-        </View>
-        <Pressable
-          onPress={() => router.push({ pathname: '/recipe-new', params: { meal: mealForTime(), day: today } })}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.create, pressed && { opacity: 0.7 }]}>
-          <Ionicons name="add" size={16} color={C.onAccent} />
-          <Text style={styles.createText}>New recipe</Text>
-        </Pressable>
-      </View>
+      <PageHeader
+        title="Recipes"
+        sub={data ? `${data.items.filter((f) => f.recipe).length} recipes · tap one for ingredients and steps` : ' '}
+      />
+      <Button
+        label="New recipe"
+        icon="add"
+        kind="tinted"
+        onPress={() => router.push({ pathname: '/recipe-new', params: { meal: mealForTime(), day: today } })}
+      />
 
       <View style={styles.search}>
         <Ionicons name="search" size={15} color={C.textFaint} />
@@ -138,10 +133,11 @@ export default function RecipesScreen() {
       {data?.meals.length && show === 'all' && !query.trim() ? (
         <View>
           <SectionTitle title="Your saved meals" />
-          <View style={styles.meals}>
-            {data.meals.map((m) => (
+          <ListCard>
+            {data.meals.map((m, i) => (
               <SavedMealRow
                 key={m.id}
+                last={i === data.meals.length - 1}
                 meal={m}
                 thumbs={data.thumbs}
                 onAdd={async () => {
@@ -162,7 +158,7 @@ export default function RecipesScreen() {
                 }}
               />
             ))}
-          </View>
+          </ListCard>
           <SectionTitle title="Recipes" />
         </View>
       ) : null}
@@ -202,33 +198,19 @@ export default function RecipesScreen() {
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'flex-end', gap: S.md },
-  create: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    height: 36,
-    paddingHorizontal: S.md,
-    borderRadius: R.md,
-    backgroundColor: C.accent,
-  },
-  createText: { color: C.onAccent, fontFamily: F.semi, fontSize: 13 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: S.sm,
-    height: 42,
+    height: 44,
     paddingHorizontal: S.md,
     borderRadius: R.md,
     backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.border,
   },
-  searchInput: { flex: 1, minWidth: 0, color: C.text, fontFamily: F.regular, fontSize: 14, paddingVertical: 0 },
+  searchInput: { flex: 1, minWidth: 0, color: C.text, fontFamily: F.regular, fontSize: 16, paddingVertical: 0 },
   chips: { gap: 6, alignItems: 'center' },
-  sort: { height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: 'center' },
+  sort: { height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: 'center' },
   sortOn: { backgroundColor: C.cardHi },
   sortText: { color: C.textFaint, fontFamily: F.medium, fontSize: 12 },
-  meals: { backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.border, padding: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
 });

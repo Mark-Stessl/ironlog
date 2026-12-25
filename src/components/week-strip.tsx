@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { dayKey } from '@/lib/calendar';
-import { C, F, S } from '@/lib/theme';
+import { C, F } from '@/lib/theme';
 
 const DAY = 24 * 60 * 60 * 1000;
 const LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -28,7 +28,7 @@ export function weekStreak(finishedAt: number[], now = Date.now()): number {
   return streak;
 }
 
-/** Monday–Sunday of the current week; days you trained light up. */
+/** Monday–Sunday of the current week across the full width; days you trained light up. */
 export function WeekStrip({
   finishedAt,
   restDays = [],
@@ -42,85 +42,60 @@ export function WeekStrip({
   const monday = startOfWeek(now);
   const today = new Date(now).setHours(0, 0, 0, 0);
   const trained = new Set(finishedAt.map((t) => new Date(t).setHours(0, 0, 0, 0)));
-  const streak = weekStreak(finishedAt, now);
 
   return (
-    <View style={styles.wrap}>
-      <View style={styles.days}>
-        {LABELS.map((label, i) => {
-          const day = new Date(monday + i * DAY + 12 * 60 * 60 * 1000).setHours(0, 0, 0, 0); // DST-safe
-          const done = trained.has(day);
-          const isToday = day === today;
-          const isRest = !done && rest.has(dayKey(day));
-          return (
-            <View key={i} style={styles.day}>
-              <Text style={[styles.label, isToday && { color: C.text }]}>{label}</Text>
-              <View style={[styles.dot, isToday && styles.dotToday, day > today && { opacity: 0.6 }]}>
-                {done ? (
-                  <Animated.View
-                    entering={ZoomIn.delay(i * 50)
-                      .springify()
-                      .damping(10)}
-                    style={styles.dotDone}>
-                    <Ionicons name="checkmark" size={12} color={C.onAccent} />
-                  </Animated.View>
-                ) : isRest ? (
-                  <Ionicons name="moon" size={10} color={C.textDim} />
-                ) : null}
-              </View>
+    <View style={styles.days}>
+      {LABELS.map((label, i) => {
+        const day = new Date(monday + i * DAY + 12 * 60 * 60 * 1000).setHours(0, 0, 0, 0); // DST-safe
+        const done = trained.has(day);
+        const isToday = day === today;
+        const isRest = !done && rest.has(dayKey(day));
+        return (
+          <View
+            key={i}
+            style={styles.day}
+            accessibilityLabel={`${new Date(day).toLocaleDateString('en-US', { weekday: 'long' })}${done ? ', trained' : isRest ? ', rest day' : ''}`}>
+            <Text style={[styles.label, isToday && { color: C.accent }]}>{label}</Text>
+            <View style={[styles.dot, isToday && styles.dotToday, day > today && styles.future]}>
+              {done ? (
+                <Animated.View entering={ZoomIn.delay(i * 40).duration(220)} style={styles.dotDone}>
+                  <Ionicons name="checkmark" size={18} color={C.onAccent} />
+                </Animated.View>
+              ) : isRest ? (
+                <Ionicons name="moon" size={13} color={C.textDim} />
+              ) : (
+                <Text style={[styles.date, isToday && { color: C.text }]}>{new Date(day).getDate()}</Text>
+              )}
             </View>
-          );
-        })}
-      </View>
-      {streak > 0 ? (
-        <View style={styles.streak}>
-          <Ionicons name="flame" size={14} color={C.gold} />
-          <Text style={styles.streakText}>
-            {streak} {streak === 1 ? 'week' : 'weeks'}
-          </Text>
-        </View>
-      ) : null}
+          </View>
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'center', gap: S.lg },
-  days: { flexDirection: 'row', gap: 6 },
-  day: { alignItems: 'center', gap: 4 },
-  label: { color: C.textFaint, fontFamily: F.medium, fontSize: 10 },
+  days: { flexDirection: 'row', justifyContent: 'space-between' },
+  day: { alignItems: 'center', gap: 6 },
+  label: { color: C.textFaint, fontFamily: F.semi, fontSize: 12 },
   dot: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.border,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: C.cardHi,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dotToday: { borderColor: C.accentLine },
+  dotToday: { borderWidth: 2, borderColor: C.accent },
+  future: { backgroundColor: 'transparent' },
+  date: { color: C.textFaint, fontFamily: F.medium, fontSize: 13, fontVariant: ['tabular-nums'] },
   dotDone: {
     position: 'absolute',
-    top: -1,
-    left: -1,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: C.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  streak: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: 'rgba(233,190,88,0.10)',
-    borderWidth: 1,
-    borderColor: 'rgba(233,190,88,0.30)',
-  },
-  streakText: { color: C.gold, fontFamily: F.semi, fontSize: 12 },
 });

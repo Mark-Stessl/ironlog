@@ -15,15 +15,20 @@ type PressState = PressableStateCallbackType & { hovered?: boolean };
 const NAV: {
   label: string;
   icon: IconName;
-  href: '/' | '/workout' | '/food' | '/recipes' | '/profile';
+  href: '/' | '/history' | '/food' | '/recipes' | '/profile';
   match: (p: string) => boolean;
 }[] = [
-  { label: 'Overview', icon: 'grid-outline', href: '/', match: (p) => p === '/' || p.startsWith('/overview') },
   {
-    label: 'Workout',
-    icon: 'barbell-outline',
-    href: '/workout',
-    match: (p) => p.startsWith('/workout') || p.startsWith('/routine'),
+    label: 'Today',
+    icon: 'today-outline',
+    href: '/',
+    match: (p) => p === '/' || p.startsWith('/workout') || p.startsWith('/routine'),
+  },
+  {
+    label: 'History',
+    icon: 'stats-chart-outline',
+    href: '/history',
+    match: (p) => p.startsWith('/history'),
   },
   {
     label: 'Food',
