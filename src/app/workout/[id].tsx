@@ -8,8 +8,11 @@ import { useCallback, useEffect, useRef, useState, type Dispatch, type ReactNode
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, {
+  FadeIn,
   FadeInDown,
   FadeOut,
+  LayoutAnimationConfig,
+  LinearTransition,
   SlideInDown,
   interpolateColor,
   useAnimatedStyle,
@@ -729,22 +732,29 @@ function ExerciseCard({
               <View style={styles.headCheck} />
             </View>
 
-            {ex.sets.map((set, i) => (
-              <SetLine
-                key={set.id}
-                set={set}
-                index={i}
-                number={numbers[i]}
-                onKind={(kind) => onSetKind(set.id, kind)}
-                prev={ex.previous[i]}
-                prs={prs[i]}
-                exercise={ex.name}
-                onPatch={(patch) => onPatchSet(set, patch)}
-                onDelete={() => onDeleteSet(set.id)}
-                track={ex.track ?? 'weight_reps'}
-                barbell={usesBarbell(ex.equipment, ex.name)}
-              />
-            ))}
+            <LayoutAnimationConfig skipEntering skipExiting>
+              {ex.sets.map((set, i) => (
+                <Animated.View
+                  key={set.id}
+                  entering={FadeIn.duration(180)}
+                  exiting={FadeOut.duration(140)}
+                  layout={LinearTransition.duration(200)}>
+                  <SetLine
+                    set={set}
+                    index={i}
+                    number={numbers[i]}
+                    onKind={(kind) => onSetKind(set.id, kind)}
+                    prev={ex.previous[i]}
+                    prs={prs[i]}
+                    exercise={ex.name}
+                    onPatch={(patch) => onPatchSet(set, patch)}
+                    onDelete={() => onDeleteSet(set.id)}
+                    track={ex.track ?? 'weight_reps'}
+                    barbell={usesBarbell(ex.equipment, ex.name)}
+                  />
+                </Animated.View>
+              ))}
+            </LayoutAnimationConfig>
 
             <Button label="Add set" icon="add" kind="secondary" onPress={onAddSet} style={styles.addSet} />
           </>

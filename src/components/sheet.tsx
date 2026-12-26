@@ -79,6 +79,8 @@ export function Sheet({
           onPress={() => close()}
           accessibilityRole="button"
           accessibilityLabel="Close"
+          // Web: keep the press effect of global.css away from the backdrop.
+          {...({ dataSet: { nopress: 'true' } } as object)}
         />
       </Animated.View>
       <Animated.View

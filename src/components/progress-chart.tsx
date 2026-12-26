@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
-import Svg, { Line, Path } from 'react-native-svg';
+import Animated, { Easing, FadeIn, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Svg, { Line } from 'react-native-svg';
 
 import { Segmented, text } from '@/components/ui';
 import { fmtDurationShort, fmtVolume } from '@/lib/format';
@@ -31,11 +31,6 @@ const weekName = (w: WeekTotal, last: boolean, prevOfLast: boolean) =>
   last ? 'This week' : prevOfLast ? 'Last week' : `Week of ${shortDate(w.start)}`;
 
 /** Bar with a rounded top (4 px), flat on the baseline. */
-function barPath(x: number, y: number, w: number, h: number) {
-  const r = Math.min(4, w / 2, h);
-  return `M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z`;
-}
-
 /**
  * Weekly training as bars, switchable between volume, sets and time.
  * Tap a bar to see that week; the newest week is selected at first.
@@ -92,20 +87,20 @@ export function ProgressChart({ weeks }: { weeks: WeekTotal[] }) {
               />
             ) : null}
             <Line x1={0} x2={width} y1={h - 0.5} y2={h - 0.5} stroke={C.border} strokeWidth={1} />
-            {weeks.map((w, i) => {
-              const v = vals[i];
-              const bh = v > 0 ? Math.max(4, (v / max) * h) : 0;
-              return bh ? (
-                <Path
-                  key={w.start}
-                  d={barPath(i * slot + (slot - barW) / 2, h - bh, barW, bh)}
-                  fill={C.accent}
-                  opacity={i === sel ? 1 : 0.4}
-                />
-              ) : null;
-            })}
           </Svg>
         ) : null}
+        {width > 0
+          ? weeks.map((w, i) => (
+              <Bar
+                key={w.start}
+                left={i * slot + (slot - barW) / 2}
+                width={barW}
+                base={h}
+                height={vals[i] > 0 ? Math.max(4, (vals[i] / max) * h) : 0}
+                selected={i === sel}
+              />
+            ))
+          : null}
         {/* Date labels for every third week, placed freely (wider than a bar's column). */}
         {width > 0
           ? weeks.map((w, i) =>
@@ -147,7 +142,33 @@ export function ProgressChart({ weeks }: { weeks: WeekTotal[] }) {
   );
 }
 
+/** One week's bar, standing on the baseline; it grows or shrinks into a new value. */
+function Bar({
+  left,
+  width,
+  base,
+  height,
+  selected,
+}: {
+  left: number;
+  width: number;
+  base: number;
+  height: number;
+  selected: boolean;
+}) {
+  const grow = useAnimatedStyle(() => {
+    const move = { duration: 260, easing: Easing.bezier(0.77, 0, 0.175, 1) };
+    return {
+      top: withTiming(base - height, move),
+      height: withTiming(height, move),
+      opacity: withTiming(selected ? 1 : 0.4, { duration: 160 }),
+    };
+  });
+  return <Animated.View pointerEvents="none" style={[styles.bar, { left, width }, grow]} />;
+}
+
 const styles = StyleSheet.create({
+  bar: { position: 'absolute', backgroundColor: C.accent, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   big: { color: C.text, fontFamily: F.display, fontSize: 34, letterSpacing: -1, fontVariant: ['tabular-nums'] },
   delta: { fontFamily: F.medium, fontSize: 12 },
   axis: {
