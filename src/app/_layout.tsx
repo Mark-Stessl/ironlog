@@ -15,6 +15,7 @@ import { View } from 'react-native';
 
 import { CelebrationProvider } from '@/components/celebrate';
 import { DialogHost } from '@/components/dialog-host';
+import { screenLayout } from '@/components/screen-motion';
 import { SettingsLoader } from '@/components/settings-loader';
 import { Sidebar } from '@/components/sidebar';
 import { migrate } from '@/lib/db';
@@ -57,6 +58,7 @@ export default function RootLayout() {
               {desktop ? <Sidebar /> : null}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Stack
+                  screenLayout={screenLayout}
                   screenOptions={{
                     headerStyle: { backgroundColor: C.bg },
                     headerTintColor: C.text,

@@ -29,3 +29,71 @@ body {
     user-select: text;
   }
 }
+
+/* ── Motion ─────────────────────────────────────────────────────────── */
+
+/* Buttons give way under the finger: quickly down, softly back up. */
+button,
+[role='button'] {
+  transition:
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+button:not(:disabled):not([data-nopress]):active,
+[role='button']:not([aria-disabled='true']):not([data-nopress]):active {
+  transform: scale(0.96);
+  opacity: 0.85;
+  transition-duration: 70ms;
+}
+
+/* Screens coming into view (set by components/screen-motion). Only transform and
+   opacity, so the phone's graphics chip does the work. */
+@keyframes screen-push {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes screen-back {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+@keyframes screen-up {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+@keyframes screen-fade {
+  from {
+    opacity: 0;
+  }
+}
+[data-enter='push'] {
+  animation: screen-push 260ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+[data-enter='back'] {
+  animation: screen-back 220ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+[data-enter='up'] {
+  animation: screen-up 320ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+[data-enter='fade'] {
+  animation: screen-fade 200ms ease-out backwards;
+}
+
+/* "Reduce motion" in the phone's settings: nothing moves, screens only fade. */
+@media (prefers-reduced-motion: reduce) {
+  button:active,
+  [role='button']:active {
+    transform: none !important;
+  }
+  [data-enter='push'],
+  [data-enter='back'],
+  [data-enter='up'] {
+    animation-name: screen-fade;
+  }
+}

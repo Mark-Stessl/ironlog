@@ -3,7 +3,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown, LinearTransition } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeInLeft,
+  FadeInRight,
+  FadeOut,
+  FadeOutDown,
+  LayoutAnimationConfig,
+  LinearTransition,
+} from 'react-native-reanimated';
 
 import { CalorieRing, DetailBars, EnergySplit, MacroBars, MicroBars } from '@/components/nutrition-charts';
 import { FoodThumb, type ThumbData } from '@/components/food-thumb';
@@ -66,6 +75,12 @@ export default function FoodTab() {
   const compact = useCompactTitle('Food');
   const today = dayKey(Date.now());
   const [day, setDay] = useState(today);
+  // Which way the day was changed: the new day comes in from that side.
+  const [turn, setTurn] = useState<-1 | 0 | 1>(0);
+  const goTo = (next: string) => {
+    setTurn(next > day ? 1 : -1);
+    setDay(next);
+  };
   // The calendar opens a specific day with /food?day=2026-11-12.
   const params = useLocalSearchParams<{ day?: string }>();
   useEffect(() => {
@@ -92,6 +107,7 @@ export default function FoodTab() {
       log.map((e) => e.ref),
     );
     return {
+      day,
       log,
       yesterday,
       water,
@@ -215,128 +231,132 @@ export default function FoodTab() {
   ) : null;
 
   const meals = (
-    <View>
-      {MEALS.map((m, mi) => {
-        const entries = log.filter((e) => e.meal === m.key);
-        const kcal = sum(entries.map((e) => e.n)).kcal ?? 0;
-        const before = (data?.yesterday ?? []).filter((e) => e.meal === m.key);
-        const usual = (data?.saved ?? []).filter((x) => x.meal === m.key).slice(0, 3);
-        return (
-          <View key={m.key} style={{ gap: S.sm }}>
-            <SectionTitle
-              title={m.label}
-              right={
-                entries.length ? (
-                  <View style={styles.mealHead}>
-                    <Text style={styles.mealKcal}>{Math.round(kcal)} kcal</Text>
-                    <IconButton
-                      icon="bookmark-outline"
-                      label={`Save ${m.label.toLowerCase()} as a usual meal`}
-                      color={C.accent}
-                      onPress={() => saveUsual(m.key)}
-                    />
-                  </View>
-                ) : null
-              }
-            />
-            {data?.photos[m.key] ? (
-              <Animated.View entering={FadeIn.duration(300)} style={styles.mealPhotoWrap}>
-                <Image
-                  source={{ uri: data.photos[m.key] }}
-                  style={styles.mealPhoto}
-                  resizeMode="cover"
-                  accessibilityLabel={`Your photo of ${m.label.toLowerCase()}`}
-                />
-                <Pressable
-                  onPress={async () => {
-                    await setMealPhoto(db, day, m.key, null);
-                    reload();
-                  }}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Remove photo of ${m.label.toLowerCase()}`}
-                  style={styles.mealPhotoRemove}>
-                  <Ionicons name="close" size={14} color="#fff" />
-                </Pressable>
-              </Animated.View>
-            ) : null}
-            {entries.length ? (
-              <ListCard>
-                {entries.map((e, i) => (
-                  <EntryRow
-                    key={e.id}
-                    entry={e}
-                    thumb={{ ref: e.ref, ...data?.thumbs.get(e.ref) }}
-                    last={false}
-                    onRemove={() => removeEntry(e)}
+    <Animated.View
+      key={data?.day ?? 'loading'}
+      entering={turn === 0 ? undefined : (turn > 0 ? FadeInRight : FadeInLeft).duration(200)}>
+      <LayoutAnimationConfig skipEntering skipExiting>
+        {MEALS.map((m, mi) => {
+          const entries = log.filter((e) => e.meal === m.key);
+          const kcal = sum(entries.map((e) => e.n)).kcal ?? 0;
+          const before = (data?.yesterday ?? []).filter((e) => e.meal === m.key);
+          const usual = (data?.saved ?? []).filter((x) => x.meal === m.key).slice(0, 3);
+          return (
+            <View key={m.key} style={{ gap: S.sm }}>
+              <SectionTitle
+                title={m.label}
+                right={
+                  entries.length ? (
+                    <View style={styles.mealHead}>
+                      <Text style={styles.mealKcal}>{Math.round(kcal)} kcal</Text>
+                      <IconButton
+                        icon="bookmark-outline"
+                        label={`Save ${m.label.toLowerCase()} as a usual meal`}
+                        color={C.accent}
+                        onPress={() => saveUsual(m.key)}
+                      />
+                    </View>
+                  ) : null
+                }
+              />
+              {data?.photos[m.key] ? (
+                <Animated.View entering={FadeIn.duration(300)} style={styles.mealPhotoWrap}>
+                  <Image
+                    source={{ uri: data.photos[m.key] }}
+                    style={styles.mealPhoto}
+                    resizeMode="cover"
+                    accessibilityLabel={`Your photo of ${m.label.toLowerCase()}`}
                   />
-                ))}
-                <Pressable
-                  onPress={() => openAdd(m.key)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Add to ${m.label}`}
-                  style={({ pressed }) => [styles.addMore, pressed && { backgroundColor: C.cardHi }]}>
-                  <Ionicons name="add" size={18} color={C.accent} />
-                  <Text style={styles.addMoreText}>Add to {m.label.toLowerCase()}</Text>
-                </Pressable>
-              </ListCard>
-            ) : (
-              <View style={{ gap: S.sm }}>
-                <View style={styles.emptyMeal}>
+                  <Pressable
+                    onPress={async () => {
+                      await setMealPhoto(db, day, m.key, null);
+                      reload();
+                    }}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove photo of ${m.label.toLowerCase()}`}
+                    style={styles.mealPhotoRemove}>
+                    <Ionicons name="close" size={14} color="#fff" />
+                  </Pressable>
+                </Animated.View>
+              ) : null}
+              {entries.length ? (
+                <ListCard>
+                  {entries.map((e, i) => (
+                    <EntryRow
+                      key={e.id}
+                      entry={e}
+                      thumb={{ ref: e.ref, ...data?.thumbs.get(e.ref) }}
+                      last={false}
+                      onRemove={() => removeEntry(e)}
+                    />
+                  ))}
                   <Pressable
                     onPress={() => openAdd(m.key)}
                     accessibilityRole="button"
-                    style={({ pressed }) => [styles.addMeal, pressable, pressed && down]}>
-                    <Ionicons name={m.icon} size={18} color={C.textFaint} />
-                    <Text style={styles.addMealLabel} numberOfLines={1}>
-                      Add {m.label.toLowerCase()}
-                    </Text>
-                    <Ionicons name="add-circle" size={24} color={C.accent} />
+                    accessibilityLabel={`Add to ${m.label}`}
+                    style={({ pressed }) => [styles.addMore, pressed && { backgroundColor: C.cardHi }]}>
+                    <Ionicons name="add" size={18} color={C.accent} />
+                    <Text style={styles.addMoreText}>Add to {m.label.toLowerCase()}</Text>
                   </Pressable>
-                  {before.length ? (
+                </ListCard>
+              ) : (
+                <View style={{ gap: S.sm }}>
+                  <View style={styles.emptyMeal}>
                     <Pressable
-                      onPress={async () => {
-                        await copyMeal(db, addDays(day, -1), day, m.key);
-                        haptic.success();
-                        playFoodAdded(db, day, sum(before.map((e) => e.n)).protein ?? 0);
-                        reload();
-                      }}
+                      onPress={() => openAdd(m.key)}
                       accessibilityRole="button"
-                      style={({ pressed }) => [styles.copy, pressable, pressed && down]}>
-                      <Ionicons name="copy-outline" size={15} color={C.accent} />
-                      <Text style={styles.copyLabel}>Same as yesterday</Text>
+                      style={({ pressed }) => [styles.addMeal, pressable, pressed && down]}>
+                      <Ionicons name={m.icon} size={18} color={C.textFaint} />
+                      <Text style={styles.addMealLabel} numberOfLines={1}>
+                        Add {m.label.toLowerCase()}
+                      </Text>
+                      <Ionicons name="add-circle" size={24} color={C.accent} />
                     </Pressable>
+                    {before.length ? (
+                      <Pressable
+                        onPress={async () => {
+                          await copyMeal(db, addDays(day, -1), day, m.key);
+                          haptic.success();
+                          playFoodAdded(db, day, sum(before.map((e) => e.n)).protein ?? 0);
+                          reload();
+                        }}
+                        accessibilityRole="button"
+                        style={({ pressed }) => [styles.copy, pressable, pressed && down]}>
+                        <Ionicons name="copy-outline" size={15} color={C.accent} />
+                        <Text style={styles.copyLabel}>Same as yesterday</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                  {usual.length ? (
+                    <ListCard>
+                      {usual.map((x, i) => (
+                        <ListRow
+                          key={x.id}
+                          last={i === usual.length - 1}
+                          onPress={() => addSaved(x, m.key)}
+                          style={styles.usual}>
+                          <Ionicons name="bookmark" size={15} color={C.accent} />
+                          <Text style={styles.usualName} numberOfLines={1}>
+                            {x.name}
+                          </Text>
+                          <Text style={text.faint}>{Math.round(x.total.kcal ?? 0)} kcal</Text>
+                          <IconButton
+                            icon="trash-outline"
+                            label={`Delete usual meal ${x.name}`}
+                            size={16}
+                            onPress={() => forgetSaved(x)}
+                          />
+                        </ListRow>
+                      ))}
+                    </ListCard>
                   ) : null}
                 </View>
-                {usual.length ? (
-                  <ListCard>
-                    {usual.map((x, i) => (
-                      <ListRow
-                        key={x.id}
-                        last={i === usual.length - 1}
-                        onPress={() => addSaved(x, m.key)}
-                        style={styles.usual}>
-                        <Ionicons name="bookmark" size={15} color={C.accent} />
-                        <Text style={styles.usualName} numberOfLines={1}>
-                          {x.name}
-                        </Text>
-                        <Text style={text.faint}>{Math.round(x.total.kcal ?? 0)} kcal</Text>
-                        <IconButton
-                          icon="trash-outline"
-                          label={`Delete usual meal ${x.name}`}
-                          size={16}
-                          onPress={() => forgetSaved(x)}
-                        />
-                      </ListRow>
-                    ))}
-                  </ListCard>
-                ) : null}
-              </View>
-            )}
-          </View>
-        );
-      })}
-    </View>
+              )}
+            </View>
+          );
+        })}
+      </LayoutAnimationConfig>
+    </Animated.View>
   );
 
   // Recipe ideas for the time of day, so recipes are visible without opening "Add".
@@ -426,7 +446,7 @@ export default function FoodTab() {
           }
         />
 
-        <DaySwitcher day={day} today={today} onChange={setDay} />
+        <DaySwitcher day={day} today={today} onChange={goTo} />
 
         {desktop ? (
           <View style={styles.columns}>
@@ -570,7 +590,10 @@ function EntryRow({
   onRemove: () => void;
 }) {
   return (
-    <Animated.View layout={LinearTransition.duration(200)} exiting={FadeOut.duration(150)}>
+    <Animated.View
+      entering={FadeIn.duration(200)}
+      exiting={FadeOut.duration(150)}
+      layout={LinearTransition.duration(200)}>
       <ListRow
         last={last}
         onPress={() => router.push({ pathname: '/food/[ref]', params: { ref: e.ref, entry: String(e.id) } })}>
