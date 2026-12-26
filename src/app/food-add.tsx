@@ -75,11 +75,9 @@ export default function AddFoodScreen() {
   const items = data?.items ?? [];
   const favs = useMemo(() => new Set(data?.favs ?? []), [data?.favs]);
 
-  const results = useMemo(() => {
-    const pool = items.filter((f) => matchesFilter(f, filter, favs));
-    if (query.trim()) return searchFoods(query, pool).slice(0, 40);
-    return [];
-  }, [items, query, filter, favs]);
+  // searchFoods keeps its index per list: the same list while typing.
+  const pool = useMemo(() => items.filter((f) => matchesFilter(f, filter, favs)), [items, filter, favs]);
+  const results = useMemo(() => (query.trim() ? searchFoods(query, pool).slice(0, 40) : []), [pool, query]);
 
   const recent = useMemo(() => {
     const map = new Map(items.map((f) => [f.ref, f]));
