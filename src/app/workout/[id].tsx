@@ -166,9 +166,18 @@ function ActiveWorkout({
   // loading, so it can never bring back old values (e.g. un-tick a set).
   const writes = useRef<Promise<unknown>>(Promise.resolve());
   const edits = useRef(0);
-  const save = (fn: () => Promise<unknown>) => {
-    writes.current = writes.current.then(fn, fn);
+  const save = <T,>(fn: () => Promise<T>): Promise<T> => {
+    const done = writes.current.then(fn, fn);
+    writes.current = done;
+    return done;
   };
+  /** Changes the exercises on screen right away; the database write runs behind it. */
+  const show = (change: (list: WorkoutExercise[]) => WorkoutExercise[]) => {
+    edits.current += 1;
+    setDetail((prev) => (prev ? { ...prev, exercises: change(prev.exercises) } : prev));
+  };
+  const showSets = (exerciseId: number, change: (sets: SetRow[]) => SetRow[]) =>
+    show((list) => list.map((ex) => (ex.id === exerciseId ? { ...ex, sets: change(ex.sets) } : ex)));
   const sync = async () => {
     for (let attempt = 0; attempt < 5; attempt++) {
       const seen = edits.current;
@@ -197,21 +206,8 @@ function ActiveWorkout({
   /** Saves a set and updates it on screen without reloading everything. */
   const patchSet = (set: SetRow, patch: SetPatch) => {
     save(() => updateSet(db, set.id, patch));
-    edits.current += 1;
-    setDetail((prev) =>
-      prev
-        ? {
-            ...prev,
-            exercises: prev.exercises.map((ex) =>
-              ex.id !== set.workout_exercise_id
-                ? ex
-                : {
-                    ...ex,
-                    sets: ex.sets.map((s) => (s.id === set.id ? { ...s, ...patch, done: patch.done ? 1 : 0 } : s)),
-                  },
-            ),
-          }
-        : prev,
+    showSets(set.workout_exercise_id, (sets) =>
+      sets.map((s) => (s.id === set.id ? { ...s, ...patch, done: patch.done ? 1 : 0 } : s)),
     );
     if (patch.done && !set.done) {
       const ex = exercises.find((e) => e.id === set.workout_exercise_id);
@@ -435,9 +431,9 @@ function ActiveWorkout({
             step={FOLDED + S.md}
             scrollRef={scrollRef}
             roomBelow
-            onReorder={async (ids) => {
-              await setExerciseOrder(db, 'workout_exercises', ids);
-              await sync();
+            onReorder={(ids) => {
+              show((list) => ids.map((id) => list.find((ex) => ex.id === id)!));
+              save(() => setExerciseOrder(db, 'workout_exercises', ids));
             }}>
             {exercises.map((ex) => (
               <ExerciseCard
@@ -447,19 +443,19 @@ function ActiveWorkout({
                 onNotes={async (notes) => {
                   await setWorkoutExerciseNotes(db, ex.id, notes);
                 }}
-                onSetKind={async (setId, kind) => {
-                  await setSetKind(db, setId, kind);
+                onSetKind={(setId, kind) => {
                   haptic.tap();
-                  await sync();
+                  showSets(ex.id, (sets) => sets.map((s) => (s.id === setId ? { ...s, kind } : s)));
+                  save(() => setSetKind(db, setId, kind));
                 }}
                 onPatchSet={patchSet}
                 onAddSet={async () => {
-                  await addSet(db, ex.id);
-                  await sync();
+                  const added = await save(() => addSet(db, ex.id));
+                  showSets(ex.id, (sets) => (sets.some((s) => s.id === added.id) ? sets : [...sets, added]));
                 }}
-                onDeleteSet={async (setId) => {
-                  await deleteSet(db, setId);
-                  await sync();
+                onDeleteSet={(setId) => {
+                  showSets(ex.id, (sets) => sets.filter((s) => s.id !== setId));
+                  save(() => deleteSet(db, setId));
                 }}
                 onRemove={async () => {
                   const ok = await confirm({
@@ -469,8 +465,8 @@ function ActiveWorkout({
                     destructive: true,
                   });
                   if (!ok) return;
-                  await removeWorkoutExercise(db, ex.id);
-                  await sync();
+                  show((list) => list.filter((x) => x.id !== ex.id));
+                  save(() => removeWorkoutExercise(db, ex.id));
                 }}
               />
             ))}

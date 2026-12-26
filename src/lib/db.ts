@@ -480,21 +480,41 @@ async function previousSets(db: SQLiteDatabase, exerciseId: number, excludeWorko
   );
 }
 
-/** Records for an exercise from all workouts finished before `workout` started. */
-async function bestBefore(db: SQLiteDatabase, exerciseId: number, workout: Workout): Promise<Best> {
-  const sets = await db.getAllAsync<{ workout_id: number; weight: number | null; reps: number | null }>(
-    `SELECT w.id AS workout_id, s.weight, s.reps FROM sets s
+/**
+ * previousSets for every exercise of a workout in one query. Every query is a
+ * round trip to the database, so asking per exercise made each reload slow.
+ */
+function previousByExercise(db: SQLiteDatabase, workoutId: number) {
+  return db.getAllAsync<PrevSet & { exercise_id: number }>(
+    `SELECT last.exercise_id, s.weight, s.reps, s.seconds, s.distance, s.kind FROM sets s
+     JOIN (
+       SELECT we.id, we.exercise_id,
+         ROW_NUMBER() OVER (PARTITION BY we.exercise_id ORDER BY w.finished_at DESC, w.id DESC) AS n
+       FROM workout_exercises we
+       JOIN workouts w ON w.id = we.workout_id
+       WHERE we.exercise_id IN (SELECT exercise_id FROM workout_exercises WHERE workout_id = ?)
+         AND w.finished_at IS NOT NULL AND w.id != ?
+         AND EXISTS (SELECT 1 FROM sets d WHERE d.workout_exercise_id = we.id AND d.done = 1)
+     ) last ON last.id = s.workout_exercise_id
+     WHERE last.n = 1 AND s.done = 1 ORDER BY s.position`,
+    workoutId,
+    workoutId,
+  );
+}
+
+/** Every set that counts towards the records to beat, for all exercises of `workout` in one query. */
+function setsBefore(db: SQLiteDatabase, workout: Workout) {
+  return db.getAllAsync<{ exercise_id: number; workout_id: number; weight: number | null; reps: number | null }>(
+    `SELECT we.exercise_id, w.id AS workout_id, s.weight, s.reps FROM sets s
      JOIN workout_exercises we ON we.id = s.workout_exercise_id
      JOIN workouts w ON w.id = we.workout_id
-     WHERE we.exercise_id = ? AND s.done = 1 AND s.kind != 'warmup' AND w.finished_at IS NOT NULL
+     WHERE we.exercise_id IN (SELECT exercise_id FROM workout_exercises WHERE workout_id = ?)
+       AND s.done = 1 AND s.kind != 'warmup' AND w.finished_at IS NOT NULL
        AND w.id != ? AND w.started_at <= ?`,
-    exerciseId,
+    workout.id,
     workout.id,
     workout.started_at,
   );
-  let best = NO_BEST;
-  for (const set of sets) best = addToBest(best, set);
-  return { ...best, sessions: new Set(sets.map((s) => s.workout_id)).size };
 }
 
 export async function getWorkoutDetail(db: SQLiteDatabase, workoutId: number): Promise<WorkoutDetail | null> {
@@ -511,15 +531,17 @@ export async function getWorkoutDetail(db: SQLiteDatabase, workoutId: number): P
      WHERE we.workout_id = ? ORDER BY s.position`,
     workoutId,
   );
-  const exercises: WorkoutExercise[] = [];
-  for (const r of rows) {
-    exercises.push({
+  const previous = await previousByExercise(db, workoutId);
+  const before = await setsBefore(db, workout);
+  const exercises: WorkoutExercise[] = rows.map((r) => {
+    const counted = before.filter((s) => s.exercise_id === r.exercise_id);
+    return {
       ...r,
       sets: allSets.filter((s) => s.workout_exercise_id === r.id),
-      previous: await previousSets(db, r.exercise_id, workoutId),
-      best: await bestBefore(db, r.exercise_id, workout),
-    });
-  }
+      previous: previous.filter((s) => s.exercise_id === r.exercise_id).map(({ exercise_id, ...set }) => set),
+      best: { ...counted.reduce(addToBest, NO_BEST), sessions: new Set(counted.map((s) => s.workout_id)).size },
+    };
+  });
   return { workout, exercises };
 }
 
@@ -694,13 +716,13 @@ export async function removeWorkoutExercise(db: SQLiteDatabase, workoutExerciseI
   await db.runAsync('DELETE FROM workout_exercises WHERE id = ?', workoutExerciseId);
 }
 
-export async function addSet(db: SQLiteDatabase, workoutExerciseId: number): Promise<void> {
+export async function addSet(db: SQLiteDatabase, workoutExerciseId: number): Promise<SetRow> {
   const last = await db.getFirstAsync<SetRow>(
     'SELECT * FROM sets WHERE workout_exercise_id = ? ORDER BY position DESC LIMIT 1',
     workoutExerciseId,
   );
   // A new set starts with the values of the set above it.
-  await db.runAsync(
+  const res = await db.runAsync(
     'INSERT INTO sets (workout_exercise_id, position, weight, reps, seconds, distance) VALUES (?, ?, ?, ?, ?, ?)',
     workoutExerciseId,
     (last?.position ?? -1) + 1,
@@ -709,6 +731,8 @@ export async function addSet(db: SQLiteDatabase, workoutExerciseId: number): Pro
     last?.seconds ?? null,
     last?.distance ?? null,
   );
+  // Returned so the screen can show it without reading the whole workout again.
+  return (await db.getFirstAsync<SetRow>('SELECT * FROM sets WHERE id = ?', res.lastInsertRowId))!;
 }
 
 export async function updateSet(db: SQLiteDatabase, setId: number, patch: SetPatch): Promise<void> {
